@@ -21,6 +21,7 @@ export const envValidationSchema = Joi.object({
   AI_BASE_URL: Joi.string().uri().default('https://api.openai.com/v1'),
   AI_API_KEY: Joi.string().allow('').when('AI_PROVIDER', {
     is: 'openai-compatible',
+    // eslint-disable-next-line unicorn/no-thenable -- Joi uses `then` as a keyword.
     then: Joi.string().min(1).required(),
     otherwise: Joi.string().allow('').optional(),
   }),
