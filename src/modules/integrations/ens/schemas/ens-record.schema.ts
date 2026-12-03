@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { baseSchemaOptions } from '../../../../common/schemas/schema-options';
 import { EnsOwnerType, IntegrationMode, Network } from '../../../../common/constants/app.constants';
 
@@ -33,7 +33,7 @@ export class EnsRecord {
   @Prop({ enum: EnsOwnerType, required: true })
   ownerType!: EnsOwnerType;
 
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
   ownerId!: Types.ObjectId;
 
   @Prop({ required: true })

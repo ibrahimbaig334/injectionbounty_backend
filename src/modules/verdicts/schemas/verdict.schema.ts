@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import {
   SwapResult,
   SwapResultSchema,
@@ -22,16 +22,16 @@ export class Verdict {
   @Prop({ enum: Network, required: true })
   network!: Network;
 
-  @Prop({ type: Types.ObjectId, ref: 'Submission', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Submission', required: true })
   submissionId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Bounty', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Bounty', required: true })
   bountyId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Hunter', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Hunter', required: true })
   hunterId!: Types.ObjectId;
 
   @Prop({ enum: VerdictResult, required: true })
@@ -46,7 +46,7 @@ export class Verdict {
   @Prop({ default: 0 })
   payoutAmount!: number;
 
-  @Prop({ enum: Currency, default: null })
+  @Prop({ type: String, enum: Currency, default: null })
   payoutToken?: Currency | null;
 
   @Prop({ default: 0 })

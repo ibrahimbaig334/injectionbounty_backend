@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import {
   HardRule,
   HardRuleSchema,
@@ -17,13 +17,13 @@ export class Submission {
   @Prop({ enum: Network, required: true })
   network!: Network;
 
-  @Prop({ type: Types.ObjectId, ref: 'Bounty', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Bounty', required: true })
   bountyId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Hunter', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Hunter', required: true })
   hunterId!: Types.ObjectId;
 
   @Prop({ required: true })
@@ -59,10 +59,10 @@ export class Submission {
   @Prop({ default: 1 })
   sellerInstructionVersion!: number;
 
-  @Prop({ type: Types.ObjectId, ref: 'ReplayRun', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   replayId?: Types.ObjectId | null;
 
-  @Prop({ type: Types.ObjectId, ref: 'Verdict', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Verdict', default: null })
   verdictId?: Types.ObjectId | null;
 
   @Prop({ type: Date, default: null })

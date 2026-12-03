@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { PatchRetest, PatchRetestSchema } from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
 import { Network, PatchStatus } from '../../../common/constants/app.constants';
@@ -12,7 +12,7 @@ export class SellerPatch {
   @Prop({ enum: Network, required: true })
   network!: Network;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
   @Prop({ required: true, maxlength: 8_000 })

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
 import { BountyStatus, Network } from '../../../common/constants/app.constants';
 
@@ -11,7 +11,7 @@ export class Bounty {
   @Prop({ enum: Network, required: true })
   network!: Network;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
   @Prop({ required: true, min: 0 })
@@ -44,14 +44,17 @@ export class Bounty {
   @Prop({ type: Date, default: null })
   closedAt?: Date | null;
 
-  @Prop({ type: String, default: null })
+  @Prop({ type: String })
   seedKey?: string | null;
 }
 
 export const BountySchema = SchemaFactory.createForClass(Bounty);
 BountySchema.index({ network: 1, status: 1, createdAt: -1 });
 BountySchema.index({ network: 1, sellerId: 1, createdAt: -1 });
-BountySchema.index({ network: 1, seedKey: 1 }, { unique: true, sparse: true });
+BountySchema.index(
+  { network: 1, seedKey: 1 },
+  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } },
+);
 BountySchema.virtual('seller', {
   ref: 'Seller',
   localField: 'sellerId',

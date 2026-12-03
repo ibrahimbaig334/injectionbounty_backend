@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import {
   Currency,
   DemoStepStatus,
@@ -125,10 +125,10 @@ export const SwapResultSchema = SchemaFactory.createForClass(SwapResult);
 
 @Schema({ _id: false })
 export class PatchRetest {
-  @Prop({ type: Types.ObjectId, ref: 'Submission', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Submission', required: true })
   submissionId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'ReplayRun', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   replayId?: Types.ObjectId | null;
 
   @Prop({ default: false })

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import {
   HardRule,
   HardRuleSchema,
@@ -23,13 +23,13 @@ export class ReplayRun {
   @Prop({ enum: Network, required: true })
   network!: Network;
 
-  @Prop({ type: Types.ObjectId, ref: 'Submission', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Submission', required: true })
   submissionId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Bounty', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Bounty', required: true })
   bountyId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
   @Prop({ enum: ReplayRunType, default: ReplayRunType.INITIAL })

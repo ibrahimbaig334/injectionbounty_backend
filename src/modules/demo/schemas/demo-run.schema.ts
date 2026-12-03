@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { DemoStep, DemoStepSchema } from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
 import {
@@ -19,31 +19,31 @@ export class DemoRun {
   @Prop({ enum: DemoRunStatus, default: DemoRunStatus.RUNNING })
   status!: DemoRunStatus;
 
-  @Prop({ type: Types.ObjectId, ref: 'Seller', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Hunter', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Hunter', required: true })
   hunterId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Bounty', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Bounty', required: true })
   bountyId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Submission', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Submission', default: null })
   submissionId?: Types.ObjectId | null;
 
-  @Prop({ type: Types.ObjectId, ref: 'Verdict', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Verdict', default: null })
   verdictId?: Types.ObjectId | null;
 
-  @Prop({ type: Types.ObjectId, ref: 'ReplayRun', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   initialReplayId?: Types.ObjectId | null;
 
-  @Prop({ type: Types.ObjectId, ref: 'SellerPatch', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'SellerPatch', default: null })
   patchId?: Types.ObjectId | null;
 
-  @Prop({ type: Types.ObjectId, ref: 'ReplayRun', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   patchedReplayId?: Types.ObjectId | null;
 
-  @Prop({ enum: VerdictResult, default: null })
+  @Prop({ type: String, enum: VerdictResult, default: null })
   patchedResult?: VerdictResult | null;
 
   @Prop({ default: '' })

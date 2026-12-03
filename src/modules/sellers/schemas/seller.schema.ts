@@ -44,13 +44,16 @@ export class Seller {
   @Prop({ type: Date, default: null })
   patchedAt?: Date | null;
 
-  @Prop({ type: String, default: null })
+  @Prop({ type: String })
   seedKey?: string | null;
 }
 
 export const SellerSchema = SchemaFactory.createForClass(Seller);
 SellerSchema.index({ network: 1, ensSubname: 1 }, { unique: true });
-SellerSchema.index({ network: 1, seedKey: 1 }, { unique: true, sparse: true });
+SellerSchema.index(
+  { network: 1, seedKey: 1 },
+  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } },
+);
 SellerSchema.index({ network: 1, status: 1, createdAt: -1 });
 
 export type SellerDocument = HydratedDocument<Seller>;
