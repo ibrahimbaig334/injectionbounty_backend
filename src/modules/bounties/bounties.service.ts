@@ -70,7 +70,7 @@ export class BountiesService {
       status: BountyStatus.OPEN,
       patched: false,
       submissionCount: 0,
-      seedKey: seedKey ?? null,
+      ...(seedKey ? { seedKey } : {}),
     });
 
     await this.hederaService.recordEntry(network, {
