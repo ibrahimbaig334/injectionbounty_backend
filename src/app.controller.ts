@@ -7,7 +7,7 @@ import {
   APP_TAGLINE,
   NETWORK_HEADER,
   Network,
-  TESTNET_DISCLAIMER,
+  SIMULATION_DISCLAIMER,
 } from './common/constants/app.constants';
 
 @ApiTags('meta')
@@ -30,7 +30,7 @@ export class AppController {
       networkHeader: NETWORK_HEADER,
       docs: '/docs',
       apiPrefix: `/${this.configService.get<string>('app.apiPrefix')}`,
-      disclaimer: TESTNET_DISCLAIMER,
+      disclaimer: SIMULATION_DISCLAIMER,
     };
   }
 }

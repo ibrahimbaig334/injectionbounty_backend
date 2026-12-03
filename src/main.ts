@@ -7,9 +7,13 @@ import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import {
+  API_PREFIX,
   API_VERSION,
   APP_NAME,
   APP_TAGLINE,
+  DEFAULT_CORS_ORIGIN,
+  DEFAULT_PORT,
+  JSON_BODY_LIMIT,
 } from './common/constants/app.constants';
 
 async function bootstrap(): Promise<void> {
@@ -17,14 +21,16 @@ async function bootstrap(): Promise<void> {
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
-  app.setGlobalPrefix(configService.get<string>('app.apiPrefix') ?? 'api/v1');
+  app.setGlobalPrefix(
+    configService.get<string>('app.apiPrefix') ?? API_PREFIX,
+  );
   app.use(helmet({ crossOriginResourcePolicy: false }));
   app.use(compression());
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.set('trust proxy', 1);
   app.enableCors({
     origin: configService.get<string[]>('app.corsOrigins') ?? [
-      'http://localhost:3000',
+      DEFAULT_CORS_ORIGIN,
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
@@ -69,7 +75,7 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  const port = configService.get<number>('app.port') ?? 4000;
+  const port = configService.get<number>('app.port') ?? DEFAULT_PORT;
   await app.listen(port, '0.0.0.0');
   logger.log(`${APP_NAME} API listening on http://localhost:${port}`);
   logger.log(`Swagger docs available at http://localhost:${port}/docs`);

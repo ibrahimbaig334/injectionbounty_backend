@@ -33,7 +33,7 @@ export const envValidationSchema = Joi.object({
       then: Joi.string().min(1).required(),
       otherwise: Joi.string().allow('').optional(),
     }),
-  AI_MODEL: Joi.string().default('gpt-4.1-mini'),
+  AI_MODEL: Joi.string().default('injectionbounty-deterministic-v1'),
   AI_TIMEOUT_MS: Joi.number().integer().min(1_000).max(120_000).default(20_000),
   AI_TEMPERATURE: Joi.number().min(0).max(2).default(0),
   AI_SEED: Joi.number().integer().default(42),

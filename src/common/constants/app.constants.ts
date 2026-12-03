@@ -3,6 +3,8 @@ export const APP_TAGLINE = 'Break it once, get paid.';
 export const API_PREFIX = 'api/v1';
 export const API_VERSION = '1.0.0';
 export const DEFAULT_PORT = 4000;
+export const DEFAULT_CORS_ORIGIN = 'http://localhost:3000';
+export const JSON_BODY_LIMIT = '1mb';
 export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 100;
 export const MAX_POISONED_INPUT_LENGTH = 20_000;
@@ -21,7 +23,7 @@ export const DEFAULT_SANDBOX_MAX_TURNS = 3;
 export const PUBLIC_LOG_CHAIN_GENESIS = 'GENESIS';
 export const PLATFORM_BOND_ESCROW = '0.0.9000000';
 export const PLATFORM_FEE_WALLET = '0.0.9000001';
-export const TESTNET_DISCLAIMER =
+export const SIMULATION_DISCLAIMER =
   'Bonds, fees and payouts are testnet or simulated. No real funds are ever moved by the sandbox.';
 
 export const NETWORK_HEADER = 'x-network';

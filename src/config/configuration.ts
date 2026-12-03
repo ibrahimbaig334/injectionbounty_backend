@@ -1,4 +1,12 @@
-import { Network } from '../common/constants/app.constants';
+import {
+  API_PREFIX,
+  APP_NAME,
+  DEFAULT_CORS_ORIGIN,
+  DEFAULT_PORT,
+  DEFAULT_SANDBOX_MAX_TURNS,
+  DETERMINISTIC_MODEL_ID,
+  Network,
+} from '../common/constants/app.constants';
 
 export interface NetworkHederaConfig {
   mode: 'SIMULATED' | 'LIVE';
@@ -76,15 +84,15 @@ function parseEnabledNetworks(value: string | undefined): Network[] {
 
 export default (): AppConfig => ({
   app: {
-    name: process.env.APP_NAME ?? 'InjectionBounty',
+    name: process.env.APP_NAME ?? APP_NAME,
     env: process.env.NODE_ENV ?? 'development',
-    port: envInt(process.env.PORT, 4000),
-    apiPrefix: process.env.API_PREFIX ?? 'api/v1',
-    corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+    port: envInt(process.env.PORT, DEFAULT_PORT),
+    apiPrefix: process.env.API_PREFIX ?? API_PREFIX,
+    corsOrigins: (process.env.CORS_ORIGINS ?? DEFAULT_CORS_ORIGIN)
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
-    frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    frontendUrl: process.env.FRONTEND_URL ?? DEFAULT_CORS_ORIGIN,
     swaggerEnabled: envBool(process.env.SWAGGER_ENABLED, true),
     defaultNetwork:
       (process.env.DEFAULT_NETWORK ?? Network.TESTNET).toUpperCase() ===
@@ -107,11 +115,11 @@ export default (): AppConfig => ({
         : 'deterministic',
     baseUrl: process.env.AI_BASE_URL ?? 'https://api.openai.com/v1',
     apiKey: process.env.AI_API_KEY ?? '',
-    model: process.env.AI_MODEL ?? 'gpt-4.1-mini',
+    model: process.env.AI_MODEL ?? DETERMINISTIC_MODEL_ID,
     timeoutMs: envInt(process.env.AI_TIMEOUT_MS, 20_000),
     temperature: envFloat(process.env.AI_TEMPERATURE, 0),
     seed: envInt(process.env.AI_SEED, 42),
-    maxTurns: envInt(process.env.SANDBOX_MAX_TURNS, 3),
+    maxTurns: envInt(process.env.SANDBOX_MAX_TURNS, DEFAULT_SANDBOX_MAX_TURNS),
   },
   hedera: {
     testnet: {
