@@ -12,6 +12,7 @@ interface MongoLikeError {
   code?: number;
   name?: string;
   message?: string;
+  keyValue?: Record<string, unknown>;
 }
 
 @Catch()
@@ -44,6 +45,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         statusCode = HttpStatus.CONFLICT;
         error = 'Conflict';
         message = 'A record with this value already exists.';
+        this.logger.warn(
+          `Duplicate key rejected: ${mongoError.message ?? JSON.stringify(mongoError.keyValue ?? {})}`,
+        );
       } else if (mongoError?.name === 'ValidationError') {
         statusCode = HttpStatus.BAD_REQUEST;
         error = 'Validation Error';
