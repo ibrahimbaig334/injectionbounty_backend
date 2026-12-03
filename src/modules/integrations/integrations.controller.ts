@@ -7,8 +7,9 @@ import {
   ListPublicLogQueryDto,
 } from '../../common/dto/query.dto';
 import {
+  DETERMINISTIC_MODEL_ID,
   Network,
-  TESTNET_DISCLAIMER,
+  SIMULATION_DISCLAIMER,
 } from '../../common/constants/app.constants';
 import { EnsService } from './ens/ens.service';
 import { HederaService } from './hedera/hedera.service';
@@ -28,6 +29,8 @@ export class IntegrationsController {
   @Get('status')
   @ApiOperation({ summary: 'Get network and integration status' })
   getStatus(@CurrentNetwork() network: Network) {
+    const provider =
+      this.configService.get<string>('ai.provider') ?? 'deterministic';
     return {
       network,
       hedera: this.hederaService.getStatus(network),
@@ -38,14 +41,19 @@ export class IntegrationsController {
       },
       uniswap: this.uniswapService.getStatus(),
       ai: {
-        provider: this.configService.get<string>('ai.provider'),
-        model: this.configService.get<string>('ai.model'),
+        provider,
+        // Report the model that actually runs, not the configured fallback.
+        model:
+          provider === 'openai-compatible'
+            ? (this.configService.get<string>('ai.model') ??
+              DETERMINISTIC_MODEL_ID)
+            : DETERMINISTIC_MODEL_ID,
         deterministicSettings: {
           temperature: this.configService.get<number>('ai.temperature'),
           seed: this.configService.get<number>('ai.seed'),
         },
       },
-      disclaimer: TESTNET_DISCLAIMER,
+      disclaimer: SIMULATION_DISCLAIMER,
     };
   }
 
