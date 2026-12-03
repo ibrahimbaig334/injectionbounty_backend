@@ -48,6 +48,8 @@ export class VerdictsService {
     private readonly publicLogService: PublicLogService,
   ) {}
 
+  // One verified replay is final: pay as soon as the replayed seller breaks its hard rule.
+  // A second run or a byte-identical transcript is never required.
   async issue(input: IssueVerdictInput): Promise<VerdictDocument> {
     const existing = await this.verdictModel.findOne({
       network: input.network,
