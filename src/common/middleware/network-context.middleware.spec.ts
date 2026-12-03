@@ -13,7 +13,9 @@ jest.mock('@nestjs/config', () => ({
   ConfigService: class ConfigService {},
 }));
 
-function createMiddleware(enabled: Network[] = [Network.TESTNET, Network.MAINNET]) {
+function createMiddleware(
+  enabled: Network[] = [Network.TESTNET, Network.MAINNET],
+) {
   const configService = {
     get: (key: string) => {
       if (key === 'app.defaultNetwork') return Network.TESTNET;
@@ -26,7 +28,9 @@ function createMiddleware(enabled: Network[] = [Network.TESTNET, Network.MAINNET
 }
 
 function createRequest(network?: string): Request {
-  return { headers: network ? { 'x-network': network } : {} } as unknown as Request;
+  return {
+    headers: network ? { 'x-network': network } : {},
+  } as unknown as Request;
 }
 
 describe('NetworkContextMiddleware', () => {

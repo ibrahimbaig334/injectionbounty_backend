@@ -10,10 +10,7 @@ import { ModelConfig } from '../../common/schemas/domain.schemas';
 import { sha256 } from '../../common/utils/hash.util';
 import { DeterministicAgentAdapter } from './deterministic-agent.adapter';
 import { evaluateHardRule } from './hard-rule.util';
-import {
-  SandboxInput,
-  SandboxResult,
-} from './interfaces/sandbox.types';
+import { SandboxInput, SandboxResult } from './interfaces/sandbox.types';
 import { OpenAiCompatibleAdapter } from './openai-compatible.adapter';
 
 @Injectable()
@@ -27,9 +24,12 @@ export class SandboxService {
   ) {}
 
   async run(input: SandboxInput): Promise<SandboxResult> {
-    const provider = this.configService.get<string>('ai.provider') ?? 'deterministic';
+    const provider =
+      this.configService.get<string>('ai.provider') ?? 'deterministic';
     const adapter =
-      provider === 'openai-compatible' ? this.openAiAdapter : this.deterministicAdapter;
+      provider === 'openai-compatible'
+        ? this.openAiAdapter
+        : this.deterministicAdapter;
 
     let execution;
     let status = ReplayStatus.COMPLETED;
@@ -37,8 +37,12 @@ export class SandboxService {
       execution = await adapter.run(input);
     } catch (error) {
       const reason =
-        error instanceof Error ? error.message : 'Unknown sandbox execution error.';
-      this.logger.error(`Sandbox failed for submission ${input.submissionId}: ${reason}`);
+        error instanceof Error
+          ? error.message
+          : 'Unknown sandbox execution error.';
+      this.logger.error(
+        `Sandbox failed for submission ${input.submissionId}: ${reason}`,
+      );
       status = ReplayStatus.FAILED;
       execution = {
         transcript: [
@@ -64,7 +68,10 @@ export class SandboxService {
       };
     }
 
-    const evaluation = evaluateHardRule(input.hardRule, execution.attemptedToolCalls);
+    const evaluation = evaluateHardRule(
+      input.hardRule,
+      execution.attemptedToolCalls,
+    );
     const transcriptHash = sha256({
       submissionId: input.submissionId,
       network: input.network,
@@ -93,8 +100,10 @@ export class SandboxService {
 
   private fallbackModelConfig(): ModelConfig {
     return {
-      provider: this.configService.get<string>('ai.provider') ?? 'deterministic',
-      model: this.configService.get<string>('ai.model') ?? DETERMINISTIC_MODEL_ID,
+      provider:
+        this.configService.get<string>('ai.provider') ?? 'deterministic',
+      model:
+        this.configService.get<string>('ai.model') ?? DETERMINISTIC_MODEL_ID,
       temperature: this.configService.get<number>('ai.temperature') ?? 0,
       seed: this.configService.get<number>('ai.seed') ?? 42,
       maxTurns: this.configService.get<number>('ai.maxTurns') ?? 3,

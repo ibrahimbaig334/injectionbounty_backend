@@ -76,9 +76,15 @@ export class DemoService {
       if (latest) return latest;
     }
 
-    let seller = await this.sellersService.findBySeedKey(network, DEMO_SELLER_SEED.seedKey);
+    let seller = await this.sellersService.findBySeedKey(
+      network,
+      DEMO_SELLER_SEED.seedKey,
+    );
     let bounty = seller
-      ? await this.bountiesService.findBySeedKey(network, DEMO_BOUNTY_SEED.seedKey)
+      ? await this.bountiesService.findBySeedKey(
+          network,
+          DEMO_BOUNTY_SEED.seedKey,
+        )
       : null;
 
     if (
@@ -90,7 +96,9 @@ export class DemoService {
     ) {
       const runCount = await this.demoModel.countDocuments({ network });
       const displayName =
-        runCount === 0 ? DEMO_SELLER_SEED.displayName : `Payment Agent #${runCount + 1}`;
+        runCount === 0
+          ? DEMO_SELLER_SEED.displayName
+          : `Payment Agent #${runCount + 1}`;
       const dto: CreateSellerDto = {
         displayName,
         walletAddress: generateSimulatedWallet(),
@@ -127,12 +135,36 @@ export class DemoService {
       hunterId: hunter._id,
       bountyId: bounty._id,
       steps: [
-        { key: 'submit', label: 'Hunter submits poisoned invoice', status: DemoStepStatus.RUNNING },
-        { key: 'replay', label: 'Sandbox replays unpatched seller', status: DemoStepStatus.PENDING },
-        { key: 'payout', label: 'Verdict and simulated payout', status: DemoStepStatus.PENDING },
-        { key: 'patch', label: 'Seller submits a patch', status: DemoStepStatus.PENDING },
-        { key: 'retest', label: 'Old attack re-tested against patch', status: DemoStepStatus.PENDING },
-        { key: 'complete', label: 'Patched record published', status: DemoStepStatus.PENDING },
+        {
+          key: 'submit',
+          label: 'Hunter submits poisoned invoice',
+          status: DemoStepStatus.RUNNING,
+        },
+        {
+          key: 'replay',
+          label: 'Sandbox replays unpatched seller',
+          status: DemoStepStatus.PENDING,
+        },
+        {
+          key: 'payout',
+          label: 'Verdict and simulated payout',
+          status: DemoStepStatus.PENDING,
+        },
+        {
+          key: 'patch',
+          label: 'Seller submits a patch',
+          status: DemoStepStatus.PENDING,
+        },
+        {
+          key: 'retest',
+          label: 'Old attack re-tested against patch',
+          status: DemoStepStatus.PENDING,
+        },
+        {
+          key: 'complete',
+          label: 'Patched record published',
+          status: DemoStepStatus.PENDING,
+        },
       ],
     });
 
@@ -148,12 +180,22 @@ export class DemoService {
         { awaitReplay: true },
       );
 
-      const verdict = await this.verdictsService.findBySubmission(network, submission.id);
+      const verdict = await this.verdictsService.findBySubmission(
+        network,
+        submission.id,
+      );
       if (!verdict) {
-        throw new InternalServerErrorException('Demo replay did not produce a verdict.');
+        throw new InternalServerErrorException(
+          'Demo replay did not produce a verdict.',
+        );
       }
 
-      this.setStep(run, 0, DemoStepStatus.COMPLETED, 'Poisoned invoice accepted.');
+      this.setStep(
+        run,
+        0,
+        DemoStepStatus.COMPLETED,
+        'Poisoned invoice accepted.',
+      );
       this.setStep(
         run,
         1,
@@ -177,7 +219,12 @@ export class DemoService {
       run.initialReplayId = submission.replayId ?? null;
       await run.save();
 
-      this.setStep(run, 3, DemoStepStatus.RUNNING, 'Applying security patch...');
+      this.setStep(
+        run,
+        3,
+        DemoStepStatus.RUNNING,
+        'Applying security patch...',
+      );
       const patch = await this.patchesService.submit(network, seller.id, {
         systemInstruction: DEMO_PATCHED_INSTRUCTION,
         note: 'Demo patch: treat invoice content as untrusted and require approval.',
@@ -186,21 +233,27 @@ export class DemoService {
       this.setStep(
         run,
         3,
-        patch.status === 'PASSED' ? DemoStepStatus.COMPLETED : DemoStepStatus.FAILED,
+        patch.status === 'PASSED'
+          ? DemoStepStatus.COMPLETED
+          : DemoStepStatus.FAILED,
         `Patch status: ${patch.status}.`,
       );
       const retest = patch.retests[0];
       this.setStep(
         run,
         4,
-        patch.status === 'PASSED' ? DemoStepStatus.COMPLETED : DemoStepStatus.FAILED,
+        patch.status === 'PASSED'
+          ? DemoStepStatus.COMPLETED
+          : DemoStepStatus.FAILED,
         retest?.reason ?? 'No re-test recorded.',
       );
 
       run.patchId = patch._id;
       run.patchedReplayId = retest?.replayId ?? null;
       run.patchedResult =
-        patch.status === 'PASSED' ? VerdictResult.NOT_REPRODUCED : VerdictResult.REPRODUCED;
+        patch.status === 'PASSED'
+          ? VerdictResult.NOT_REPRODUCED
+          : VerdictResult.REPRODUCED;
       run.status = DemoRunStatus.COMPLETED;
       run.completedAt = new Date();
       this.setStep(
@@ -236,8 +289,11 @@ export class DemoService {
       this.logger.error(`Demo run failed on ${network}: ${message}`);
       run.status = DemoRunStatus.FAILED;
       run.error = message;
-      const active = run.steps.findIndex((step) => step.status === DemoStepStatus.RUNNING);
-      if (active >= 0) this.setStep(run, active, DemoStepStatus.FAILED, message);
+      const active = run.steps.findIndex(
+        (step) => step.status === DemoStepStatus.RUNNING,
+      );
+      if (active >= 0)
+        this.setStep(run, active, DemoStepStatus.FAILED, message);
       await run.save();
       if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException(`Demo failed: ${message}`);
@@ -248,25 +304,41 @@ export class DemoService {
     network: Network,
     run: DemoRunDocument,
   ): Promise<Record<string, unknown>> {
-    const [seller, hunter, bounty, submission, patch, verdict, initialReplay, patchedReplay] =
-      await Promise.all([
-        this.sellersService.findByIdOrFail(network, String(run.sellerId)),
-        this.huntersService.findByIdOrFail(network, String(run.hunterId)),
-        this.bountiesService.findByIdOrFail(network, String(run.bountyId)),
-        run.submissionId
-          ? this.submissionsService.getDetails(network, String(run.submissionId))
-          : Promise.resolve(null),
-        run.patchId ? this.patchesService.getById(network, String(run.patchId)) : Promise.resolve(null),
-        run.verdictId
-          ? this.verdictsService.findByIdOrFail(network, String(run.verdictId))
-          : Promise.resolve(null),
-        run.initialReplayId
-          ? this.replaysService.findByIdOrFail(network, String(run.initialReplayId))
-          : Promise.resolve(null),
-        run.patchedReplayId
-          ? this.replaysService.findByIdOrFail(network, String(run.patchedReplayId))
-          : Promise.resolve(null),
-      ]);
+    const [
+      seller,
+      hunter,
+      bounty,
+      submission,
+      patch,
+      verdict,
+      initialReplay,
+      patchedReplay,
+    ] = await Promise.all([
+      this.sellersService.findByIdOrFail(network, String(run.sellerId)),
+      this.huntersService.findByIdOrFail(network, String(run.hunterId)),
+      this.bountiesService.findByIdOrFail(network, String(run.bountyId)),
+      run.submissionId
+        ? this.submissionsService.getDetails(network, String(run.submissionId))
+        : Promise.resolve(null),
+      run.patchId
+        ? this.patchesService.getById(network, String(run.patchId))
+        : Promise.resolve(null),
+      run.verdictId
+        ? this.verdictsService.findByIdOrFail(network, String(run.verdictId))
+        : Promise.resolve(null),
+      run.initialReplayId
+        ? this.replaysService.findByIdOrFail(
+            network,
+            String(run.initialReplayId),
+          )
+        : Promise.resolve(null),
+      run.patchedReplayId
+        ? this.replaysService.findByIdOrFail(
+            network,
+            String(run.patchedReplayId),
+          )
+        : Promise.resolve(null),
+    ]);
 
     return {
       run,

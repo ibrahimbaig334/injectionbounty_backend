@@ -6,7 +6,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { API_VERSION, APP_NAME, APP_TAGLINE } from './common/constants/app.constants';
+import {
+  API_VERSION,
+  APP_NAME,
+  APP_TAGLINE,
+} from './common/constants/app.constants';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -19,10 +23,17 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('json', { limit: '1mb' });
   app.set('trust proxy', 1);
   app.enableCors({
-    origin: configService.get<string[]>('app.corsOrigins') ?? ['http://localhost:3000'],
+    origin: configService.get<string[]>('app.corsOrigins') ?? [
+      'http://localhost:3000',
+    ],
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-network'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'x-request-id',
+      'x-network',
+    ],
   });
   app.useGlobalPipes(
     new ValidationPipe({

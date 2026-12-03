@@ -6,7 +6,11 @@ import { SandboxService } from './sandbox.service';
 
 @Module({
   imports: [ConfigModule],
-  providers: [SandboxService, DeterministicAgentAdapter, OpenAiCompatibleAdapter],
+  providers: [
+    SandboxService,
+    DeterministicAgentAdapter,
+    OpenAiCompatibleAdapter,
+  ],
   exports: [SandboxService],
 })
 export class SandboxModule {}

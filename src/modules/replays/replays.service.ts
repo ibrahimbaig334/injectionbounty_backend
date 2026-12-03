@@ -16,7 +16,8 @@ export class ReplaysService {
 
   async findByIdOrFail(network: Network, id: string): Promise<ReplayRun> {
     const replay = await this.replayModel.findOne({ _id: id, network });
-    if (!replay) throw new NotFoundException('Replay run not found on this network.');
+    if (!replay)
+      throw new NotFoundException('Replay run not found on this network.');
     return replay;
   }
 

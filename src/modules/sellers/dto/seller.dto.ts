@@ -92,5 +92,3 @@ export class CreateSellerDto {
   @Type(() => HardRuleDto)
   hardRule!: HardRuleDto;
 }
-
-

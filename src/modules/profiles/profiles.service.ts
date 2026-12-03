@@ -29,13 +29,14 @@ export class ProfilesService {
 
   async getSellerProfile(network: Network, sellerId: string) {
     const seller = await this.sellersService.findByIdOrFail(network, sellerId);
-    const [ensRecord, bounties, patches, submissions, verdicts] = await Promise.all([
-      this.ensService.getByOwner(network, EnsOwnerType.SELLER, sellerId),
-      this.bountiesService.findBySeller(network, sellerId),
-      this.patchesService.listBySeller(network, sellerId),
-      this.submissionsService.list(network, { page: 1, limit: 50, sellerId }),
-      this.verdictsService.listBySeller(network, sellerId),
-    ]);
+    const [ensRecord, bounties, patches, submissions, verdicts] =
+      await Promise.all([
+        this.ensService.getByOwner(network, EnsOwnerType.SELLER, sellerId),
+        this.bountiesService.findBySeller(network, sellerId),
+        this.patchesService.listBySeller(network, sellerId),
+        this.submissionsService.list(network, { page: 1, limit: 50, sellerId }),
+        this.verdictsService.listBySeller(network, sellerId),
+      ]);
 
     const paidVerdicts = verdicts.filter(
       (verdict) =>
@@ -56,7 +57,9 @@ export class ProfilesService {
       verdicts,
       stats: {
         totalBounties: bounties.length,
-        openBounties: bounties.filter((bounty) => bounty.status === BountyStatus.OPEN).length,
+        openBounties: bounties.filter(
+          (bounty) => bounty.status === BountyStatus.OPEN,
+        ).length,
         totalBondLocked: roundAmount(
           bounties.reduce((sum, bounty) => sum + bounty.bondRemaining, 0),
         ),
@@ -86,15 +89,21 @@ export class ProfilesService {
       this.verdictsService.listByHunter(network, hunterId),
     ]);
 
-    if (!hunter) throw new NotFoundException('Hunter not found on this network.');
+    if (!hunter)
+      throw new NotFoundException('Hunter not found on this network.');
     const paidVerdicts = verdicts.filter(
       (verdict) => verdict.payoutStatus === PayoutStatus.PAID,
     );
-    const earnings = paidVerdicts.reduce<Record<string, number>>((result, verdict) => {
-      const token = verdict.payoutToken ?? 'HBAR';
-      result[token] = roundAmount((result[token] ?? 0) + verdict.payoutTokenAmount);
-      return result;
-    }, {});
+    const earnings = paidVerdicts.reduce<Record<string, number>>(
+      (result, verdict) => {
+        const token = verdict.payoutToken ?? 'HBAR';
+        result[token] = roundAmount(
+          (result[token] ?? 0) + verdict.payoutTokenAmount,
+        );
+        return result;
+      },
+      {},
+    );
 
     return {
       hunter,

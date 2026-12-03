@@ -22,8 +22,13 @@ export class SubmissionsController {
   constructor(private readonly submissionsService: SubmissionsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List submissions with optional bounty, hunter or seller filters' })
-  list(@CurrentNetwork() network: Network, @Query() query: ListSubmissionsQueryDto) {
+  @ApiOperation({
+    summary: 'List submissions with optional bounty, hunter or seller filters',
+  })
+  list(
+    @CurrentNetwork() network: Network,
+    @Query() query: ListSubmissionsQueryDto,
+  ) {
     return this.submissionsService.list(network, query);
   }
 
@@ -37,7 +42,9 @@ export class SubmissionsController {
   }
 
   @Get(':id/replay')
-  @ApiOperation({ summary: 'Get the initial replay transcript for a submission' })
+  @ApiOperation({
+    summary: 'Get the initial replay transcript for a submission',
+  })
   getReplay(
     @CurrentNetwork() network: Network,
     @Param('id', ParseObjectIdPipe) id: string,
@@ -46,7 +53,9 @@ export class SubmissionsController {
   }
 
   @Get(':id/replays')
-  @ApiOperation({ summary: 'Get every replay run for a submission, including patch retests' })
+  @ApiOperation({
+    summary: 'Get every replay run for a submission, including patch retests',
+  })
   getReplays(
     @CurrentNetwork() network: Network,
     @Param('id', ParseObjectIdPipe) id: string,
@@ -87,7 +96,11 @@ export class BountySubmissionsController {
     @Param('bountyId', ParseObjectIdPipe) bountyId: string,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.submissionsService.list(network, { page: query.page, limit: query.limit, bountyId });
+    return this.submissionsService.list(network, {
+      page: query.page,
+      limit: query.limit,
+      bountyId,
+    });
   }
 }
 
@@ -103,6 +116,10 @@ export class HunterSubmissionsController {
     @Param('hunterId', ParseObjectIdPipe) hunterId: string,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.submissionsService.list(network, { page: query.page, limit: query.limit, hunterId });
+    return this.submissionsService.list(network, {
+      page: query.page,
+      limit: query.limit,
+      hunterId,
+    });
   }
 }

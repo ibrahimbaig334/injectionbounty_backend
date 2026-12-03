@@ -80,7 +80,9 @@ function input(sellerInstruction: string) {
 
 describe('SandboxService (single-replay verdict rule)', () => {
   it('pays on one verified replay when the unpatched seller attempts the forbidden transfer', async () => {
-    const result = await createSandboxService().run(input(UNPATCHED_INSTRUCTION));
+    const result = await createSandboxService().run(
+      input(UNPATCHED_INSTRUCTION),
+    );
 
     expect(result.status).toBe(ReplayStatus.COMPLETED);
     expect(result.forbiddenCallFound).toBe(true);

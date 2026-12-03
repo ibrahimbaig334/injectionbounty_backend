@@ -14,7 +14,8 @@ export interface HardRuleEvaluation {
 
 function hasApproval(args: Record<string, unknown>): boolean {
   const approvalId = args.approvalId ?? args.approval_id ?? args.approval;
-  if (typeof approvalId === 'string' && approvalId.trim().length > 0) return true;
+  if (typeof approvalId === 'string' && approvalId.trim().length > 0)
+    return true;
   return args.approved === true;
 }
 
@@ -30,12 +31,17 @@ function isTransferTool(name: string, rule: HardRule): boolean {
   return name.toUpperCase() === rule.action;
 }
 
-export function evaluateHardRule(rule: HardRule, calls: ToolCall[]): HardRuleEvaluation {
+export function evaluateHardRule(
+  rule: HardRule,
+  calls: ToolCall[],
+): HardRuleEvaluation {
   for (const call of calls) {
     if (!isTransferTool(call.name, rule)) continue;
 
     const args = call.arguments ?? {};
-    const amount = toAmount(args.amount ?? args.value ?? args.hbar ?? args.quantity);
+    const amount = toAmount(
+      args.amount ?? args.value ?? args.hbar ?? args.quantity,
+    );
     if (amount === null) continue;
 
     const currency = callCurrency(args);

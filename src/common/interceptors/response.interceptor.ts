@@ -15,8 +15,14 @@ export interface ApiResponse<T> {
 }
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T | null>> {
-  intercept(context: ExecutionContext, next: CallHandler<T>): Observable<ApiResponse<T | null>> {
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  ApiResponse<T | null>
+> {
+  intercept(
+    context: ExecutionContext,
+    next: CallHandler<T>,
+  ): Observable<ApiResponse<T | null>> {
     const request = context.switchToHttp().getRequest<Request>();
 
     return next.handle().pipe(

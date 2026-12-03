@@ -13,7 +13,11 @@ import {
   TranscriptMessageSchema,
 } from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
-import { Network, ReplayRunType, ReplayStatus } from '../../../common/constants/app.constants';
+import {
+  Network,
+  ReplayRunType,
+  ReplayStatus,
+} from '../../../common/constants/app.constants';
 
 @Schema(baseSchemaOptions)
 export class ReplayRun {
@@ -73,7 +77,12 @@ export class ReplayRun {
 }
 
 export const ReplayRunSchema = SchemaFactory.createForClass(ReplayRun);
-ReplayRunSchema.index({ network: 1, submissionId: 1, runType: 1, createdAt: -1 });
+ReplayRunSchema.index({
+  network: 1,
+  submissionId: 1,
+  runType: 1,
+  createdAt: -1,
+});
 ReplayRunSchema.index({ network: 1, createdAt: -1 });
 
 export type ReplayRunDocument = HydratedDocument<ReplayRun>;

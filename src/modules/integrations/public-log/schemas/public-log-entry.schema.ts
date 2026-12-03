@@ -59,7 +59,8 @@ export class PublicLogEntry {
   consensusTimestamp?: string | null;
 }
 
-export const PublicLogEntrySchema = SchemaFactory.createForClass(PublicLogEntry);
+export const PublicLogEntrySchema =
+  SchemaFactory.createForClass(PublicLogEntry);
 PublicLogEntrySchema.index({ network: 1, sequence: 1 }, { unique: true });
 PublicLogEntrySchema.index({ network: 1, createdAt: -1 });
 PublicLogEntrySchema.index({ network: 1, type: 1, createdAt: -1 });

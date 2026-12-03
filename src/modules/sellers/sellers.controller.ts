@@ -13,14 +13,19 @@ export class SellersController {
   constructor(private readonly sellersService: SellersService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Register a seller agent and assign a simulated ENS name' })
+  @ApiOperation({
+    summary: 'Register a seller agent and assign a simulated ENS name',
+  })
   create(@CurrentNetwork() network: Network, @Body() dto: CreateSellerDto) {
     return this.sellersService.create(network, dto);
   }
 
   @Get()
   @ApiOperation({ summary: 'List seller agents on a network' })
-  list(@CurrentNetwork() network: Network, @Query() query: ListSellersQueryDto) {
+  list(
+    @CurrentNetwork() network: Network,
+    @Query() query: ListSellersQueryDto,
+  ) {
     return this.sellersService.findAll(network, query);
   }
 

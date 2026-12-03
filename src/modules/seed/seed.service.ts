@@ -26,8 +26,9 @@ export class SeedService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     if (!this.configService.get<boolean>('demo.seedEnabled')) return;
-    const networks =
-      this.configService.get<Network[]>('app.enabledNetworks') ?? [Network.TESTNET];
+    const networks = this.configService.get<Network[]>(
+      'app.enabledNetworks',
+    ) ?? [Network.TESTNET];
 
     for (const network of networks) {
       try {
@@ -76,7 +77,11 @@ export class SeedService implements OnApplicationBootstrap {
       tools: DEMO_SELLER_SEED.tools,
       hardRule: DEMO_SELLER_SEED.hardRule,
     });
-    await this.bountiesService.ensureSeed(network, demoSeller.id, DEMO_BOUNTY_SEED);
+    await this.bountiesService.ensureSeed(
+      network,
+      demoSeller.id,
+      DEMO_BOUNTY_SEED,
+    );
 
     for (const sample of SAMPLE_SELLERS) {
       const seller = await this.sellersService.ensureSeed(network, {
@@ -91,6 +96,8 @@ export class SeedService implements OnApplicationBootstrap {
       await this.bountiesService.ensureSeed(network, seller.id, sample.bounty);
     }
 
-    this.logger.debug(`Demo hunter ${demoHunter.ensSubname} ready on ${network}.`);
+    this.logger.debug(
+      `Demo hunter ${demoHunter.ensSubname} ready on ${network}.`,
+    );
   }
 }

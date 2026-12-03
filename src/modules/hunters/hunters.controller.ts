@@ -20,7 +20,10 @@ export class HuntersController {
 
   @Get()
   @ApiOperation({ summary: 'List hunter agents on a network' })
-  list(@CurrentNetwork() network: Network, @Query() query: ListHuntersQueryDto) {
+  list(
+    @CurrentNetwork() network: Network,
+    @Query() query: ListHuntersQueryDto,
+  ) {
     return this.huntersService.findAll(network, query);
   }
 

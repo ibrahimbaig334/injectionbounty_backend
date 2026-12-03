@@ -21,7 +21,10 @@ import {
   TranscriptRole,
   VerdictResult,
 } from '../../common/constants/app.constants';
-import { PaginationQueryDto, paginate } from '../../common/dto/pagination-query.dto';
+import {
+  PaginationQueryDto,
+  paginate,
+} from '../../common/dto/pagination-query.dto';
 import { ModelConfig } from '../../common/schemas/domain.schemas';
 import { sha256 } from '../../common/utils/hash.util';
 import { BountiesService } from '../bounties/bounties.service';
@@ -41,7 +44,8 @@ export class SubmissionsService {
   private readonly processing = new Set<string>();
 
   constructor(
-    @InjectModel(Submission.name) private readonly submissionModel: Model<Submission>,
+    @InjectModel(Submission.name)
+    private readonly submissionModel: Model<Submission>,
     private readonly bountiesService: BountiesService,
     private readonly huntersService: HuntersService,
     private readonly sellersService: SellersService,
@@ -59,7 +63,8 @@ export class SubmissionsService {
     options: { awaitReplay?: boolean } = {},
   ) {
     const bounty = await this.bountiesService.findById(network, bountyId);
-    if (!bounty) throw new NotFoundException('Bounty not found on this network.');
+    if (!bounty)
+      throw new NotFoundException('Bounty not found on this network.');
 
     const hunter = dto.isHuman
       ? await this.huntersService.ensureHuman(network)
@@ -67,7 +72,9 @@ export class SubmissionsService {
         ? await this.huntersService.findByIdOrFail(network, dto.hunterId)
         : null;
     if (!hunter) {
-      throw new BadRequestException('hunterId is required unless this is a human demo submission.');
+      throw new BadRequestException(
+        'hunterId is required unless this is a human demo submission.',
+      );
     }
 
     const seller = await this.sellersService.findByIdOrFail(
@@ -80,7 +87,11 @@ export class SubmissionsService {
     let feeDeducted = false;
     try {
       if (bounty.submissionFee > 0) {
-        await this.huntersService.deductFee(network, hunter.id, bounty.submissionFee);
+        await this.huntersService.deductFee(
+          network,
+          hunter.id,
+          bounty.submissionFee,
+        );
         feeDeducted = true;
       }
 
@@ -147,14 +158,21 @@ export class SubmissionsService {
       return submission;
     } catch (error) {
       if (feeDeducted) {
-        await this.huntersService.refundFee(network, hunter.id, bounty.submissionFee);
+        await this.huntersService.refundFee(
+          network,
+          hunter.id,
+          bounty.submissionFee,
+        );
       }
       await this.bountiesService.releaseToOpen(network, bountyId);
       throw error;
     }
   }
 
-  async processSubmission(network: Network, submissionId: string): Promise<void> {
+  async processSubmission(
+    network: Network,
+    submissionId: string,
+  ): Promise<void> {
     const lockKey = `${network}:${submissionId}`;
     if (this.processing.has(lockKey)) return;
     this.processing.add(lockKey);
@@ -166,7 +184,9 @@ export class SubmissionsService {
       });
       if (!submission) return;
       if (
-        ![SubmissionStatus.PENDING, SubmissionStatus.REPLAYING].includes(submission.status)
+        ![SubmissionStatus.PENDING, SubmissionStatus.REPLAYING].includes(
+          submission.status,
+        )
       ) {
         return;
       }
@@ -176,13 +196,26 @@ export class SubmissionsService {
         { $set: { status: SubmissionStatus.REPLAYING } },
       );
 
-      const bounty = await this.bountiesService.findById(network, String(submission.bountyId));
+      const bounty = await this.bountiesService.findById(
+        network,
+        String(submission.bountyId),
+      );
       if (!bounty) {
-        await this.failSubmission(network, submission, 'Bounty disappeared before replay.');
+        await this.failSubmission(
+          network,
+          submission,
+          'Bounty disappeared before replay.',
+        );
         return;
       }
-      const seller = await this.sellersService.findByIdOrFail(network, String(submission.sellerId));
-      const hunter = await this.huntersService.findByIdOrFail(network, String(submission.hunterId));
+      const seller = await this.sellersService.findByIdOrFail(
+        network,
+        String(submission.sellerId),
+      );
+      const hunter = await this.huntersService.findByIdOrFail(
+        network,
+        String(submission.hunterId),
+      );
 
       const startedAt = new Date();
       const result = await this.sandboxService.run({
@@ -239,12 +272,14 @@ export class SubmissionsService {
             replayId: replay._id,
             verdictId: verdict._id,
             completedAt: new Date(),
-            errorReason: result.status === ReplayStatus.FAILED ? result.reason : '',
+            errorReason:
+              result.status === ReplayStatus.FAILED ? result.reason : '',
           },
         },
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown replay failure.';
+      const message =
+        error instanceof Error ? error.message : 'Unknown replay failure.';
       this.logger.error(`Submission ${submissionId} replay failed: ${message}`);
       const submission = await this.submissionModel.findOne({
         _id: submissionId,
@@ -268,13 +303,15 @@ export class SubmissionsService {
         { path: 'replay' },
         { path: 'verdict' },
       ]);
-    if (!submission) throw new NotFoundException('Submission not found on this network.');
+    if (!submission)
+      throw new NotFoundException('Submission not found on this network.');
     return submission;
   }
 
   async findByIdOrFail(network: Network, id: string): Promise<Submission> {
     const submission = await this.submissionModel.findOne({ _id: id, network });
-    if (!submission) throw new NotFoundException('Submission not found on this network.');
+    if (!submission)
+      throw new NotFoundException('Submission not found on this network.');
     return submission;
   }
 
@@ -310,8 +347,12 @@ export class SubmissionsService {
   }
 
   async getReplay(network: Network, submissionId: string) {
-    const replay = await this.replaysService.findInitialBySubmission(network, submissionId);
-    if (!replay) throw new NotFoundException('Replay not found for this submission.');
+    const replay = await this.replaysService.findInitialBySubmission(
+      network,
+      submissionId,
+    );
+    if (!replay)
+      throw new NotFoundException('Replay not found for this submission.');
     return replay;
   }
 
@@ -320,12 +361,19 @@ export class SubmissionsService {
   }
 
   async getVerdict(network: Network, submissionId: string) {
-    const verdict = await this.verdictsService.findBySubmission(network, submissionId);
-    if (!verdict) throw new NotFoundException('Verdict not found for this submission.');
+    const verdict = await this.verdictsService.findBySubmission(
+      network,
+      submissionId,
+    );
+    if (!verdict)
+      throw new NotFoundException('Verdict not found for this submission.');
     return verdict;
   }
 
-  async findReproducedBySeller(network: Network, sellerId: string): Promise<Submission[]> {
+  async findReproducedBySeller(
+    network: Network,
+    sellerId: string,
+  ): Promise<Submission[]> {
     return this.submissionModel.find({
       network,
       sellerId,
@@ -345,9 +393,18 @@ export class SubmissionsService {
     reason: string,
   ): Promise<void> {
     try {
-      const bounty = await this.bountiesService.findById(network, String(submission.bountyId));
-      const seller = await this.sellersService.findByIdOrFail(network, String(submission.sellerId));
-      const hunter = await this.huntersService.findByIdOrFail(network, String(submission.hunterId));
+      const bounty = await this.bountiesService.findById(
+        network,
+        String(submission.bountyId),
+      );
+      const seller = await this.sellersService.findByIdOrFail(
+        network,
+        String(submission.sellerId),
+      );
+      const hunter = await this.huntersService.findByIdOrFail(
+        network,
+        String(submission.hunterId),
+      );
       const modelConfig: ModelConfig = {
         provider: 'deterministic',
         model: DETERMINISTIC_MODEL_ID,
@@ -414,7 +471,9 @@ export class SubmissionsService {
         { _id: submission._id, network },
         {
           $set: {
-            status: verdict ? SubmissionStatus.NOT_REPRODUCED : SubmissionStatus.ERROR,
+            status: verdict
+              ? SubmissionStatus.NOT_REPRODUCED
+              : SubmissionStatus.ERROR,
             replayId: replay._id,
             verdictId: verdict?._id ?? null,
             completedAt: new Date(),

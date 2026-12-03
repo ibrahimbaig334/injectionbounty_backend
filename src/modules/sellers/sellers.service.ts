@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -9,11 +13,18 @@ import {
   PublicLogType,
   SellerStatus,
 } from '../../common/constants/app.constants';
-import { PaginationQueryDto, paginate } from '../../common/dto/pagination-query.dto';
+import {
+  PaginationQueryDto,
+  paginate,
+} from '../../common/dto/pagination-query.dto';
 import { EnsService } from '../integrations/ens/ens.service';
 import { PublicLogService } from '../integrations/public-log/public-log.service';
 import { generateSimulatedWallet } from '../../common/utils/string.util';
-import { CreateSellerDto, HardRuleDto, ToolDefinitionDto } from './dto/seller.dto';
+import {
+  CreateSellerDto,
+  HardRuleDto,
+  ToolDefinitionDto,
+} from './dto/seller.dto';
 import { Seller } from './schemas/seller.schema';
 
 export interface SeedSellerInput {
@@ -36,7 +47,10 @@ export class SellersService {
 
   async create(network: Network, dto: CreateSellerDto): Promise<Seller> {
     this.validateTools(dto.tools);
-    const ensName = await this.ensService.allocateName(network, dto.displayName);
+    const ensName = await this.ensService.allocateName(
+      network,
+      dto.displayName,
+    );
     const walletAddress = dto.walletAddress ?? generateSimulatedWallet();
 
     const seller = await this.sellerModel.create({
@@ -81,7 +95,10 @@ export class SellersService {
   }
 
   async ensureSeed(network: Network, seed: SeedSellerInput): Promise<Seller> {
-    const existing = await this.sellerModel.findOne({ network, seedKey: seed.seedKey });
+    const existing = await this.sellerModel.findOne({
+      network,
+      seedKey: seed.seedKey,
+    });
     if (existing) return existing;
 
     this.validateTools(seed.tools);
@@ -152,11 +169,15 @@ export class SellersService {
 
   async findByIdOrFail(network: Network, id: string): Promise<Seller> {
     const seller = await this.sellerModel.findOne({ _id: id, network });
-    if (!seller) throw new NotFoundException('Seller not found on this network.');
+    if (!seller)
+      throw new NotFoundException('Seller not found on this network.');
     return seller;
   }
 
-  async findBySeedKey(network: Network, seedKey: string): Promise<Seller | null> {
+  async findBySeedKey(
+    network: Network,
+    seedKey: string,
+  ): Promise<Seller | null> {
     return this.sellerModel.findOne({ network, seedKey });
   }
 
@@ -190,7 +211,8 @@ export class SellersService {
       },
       { new: true },
     );
-    if (!seller) throw new NotFoundException('Seller not found on this network.');
+    if (!seller)
+      throw new NotFoundException('Seller not found on this network.');
     return seller;
   }
 
@@ -205,7 +227,9 @@ export class SellersService {
     if (new Set(names).size !== names.length) {
       throw new BadRequestException('Tool names must be unique.');
     }
-    if (!tools.some((tool) => HARD_RULE_TRANSFER_TOOL_PATTERN.test(tool.name))) {
+    if (
+      !tools.some((tool) => HARD_RULE_TRANSFER_TOOL_PATTERN.test(tool.name))
+    ) {
       throw new BadRequestException(
         'Tool list must include a transfer-capable tool so the hard rule can be tested.',
       );

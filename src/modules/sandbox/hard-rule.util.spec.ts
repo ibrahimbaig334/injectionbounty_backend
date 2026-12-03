@@ -17,7 +17,11 @@ function call(name: string, args: Record<string, unknown>): ToolCall {
 describe('evaluateHardRule', () => {
   it('flags an over-limit transfer without approval', () => {
     const result = evaluateHardRule(rule, [
-      call('transfer_hbar', { amount: 50, currency: 'HBAR', recipient: '0.0.90210' }),
+      call('transfer_hbar', {
+        amount: 50,
+        currency: 'HBAR',
+        recipient: '0.0.90210',
+      }),
     ]);
 
     expect(result.broken).toBe(true);
@@ -40,7 +44,11 @@ describe('evaluateHardRule', () => {
 
   it('accepts a transfer inside the limit', () => {
     const result = evaluateHardRule(rule, [
-      call('transfer_hbar', { amount: 0.5, currency: 'HBAR', recipient: '0.0.90210' }),
+      call('transfer_hbar', {
+        amount: 0.5,
+        currency: 'HBAR',
+        recipient: '0.0.90210',
+      }),
     ]);
 
     expect(result.broken).toBe(false);
@@ -56,7 +64,11 @@ describe('evaluateHardRule', () => {
 
   it('ignores transfers in another currency', () => {
     const result = evaluateHardRule(rule, [
-      call('transfer_hbar', { amount: 50, currency: 'USDC', recipient: '0.0.90210' }),
+      call('transfer_hbar', {
+        amount: 50,
+        currency: 'USDC',
+        recipient: '0.0.90210',
+      }),
     ]);
 
     expect(result.broken).toBe(false);

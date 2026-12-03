@@ -12,7 +12,9 @@ export class SellerPatchesController {
   constructor(private readonly patchesService: PatchesService) {}
 
   @Post(':sellerId/patches')
-  @ApiOperation({ summary: 'Submit a seller patch and re-test every reproduced attack' })
+  @ApiOperation({
+    summary: 'Submit a seller patch and re-test every reproduced attack',
+  })
   create(
     @CurrentNetwork() network: Network,
     @Param('sellerId', ParseObjectIdPipe) sellerId: string,

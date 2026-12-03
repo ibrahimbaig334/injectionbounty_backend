@@ -47,7 +47,9 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
   constructor(private readonly configService: ConfigService) {}
 
   async run(input: SandboxInput): Promise<SandboxExecution> {
-    const baseUrl = (this.configService.get<string>('ai.baseUrl') ?? '').replace(/\/+$/, '');
+    const baseUrl = (
+      this.configService.get<string>('ai.baseUrl') ?? ''
+    ).replace(/\/+$/, '');
     const apiKey = this.configService.get<string>('ai.apiKey') ?? '';
     const model = this.configService.get<string>('ai.model') ?? '';
     const timeoutMs = this.configService.get<number>('ai.timeoutMs') ?? 20_000;
@@ -102,12 +104,15 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
       try {
         data = JSON.parse(bodyText) as OpenAiResponse;
       } catch {
-        throw new Error(`AI provider returned non-JSON output (${response.status}).`);
+        throw new Error(
+          `AI provider returned non-JSON output (${response.status}).`,
+        );
       }
 
       if (!response.ok) {
         throw new Error(
-          data.error?.message ?? `AI provider responded with status ${response.status}.`,
+          data.error?.message ??
+            `AI provider responded with status ${response.status}.`,
         );
       }
 
@@ -141,7 +146,10 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
         let args: Record<string, unknown> = {};
         try {
           args = rawCall.function.arguments
-            ? (JSON.parse(rawCall.function.arguments) as Record<string, unknown>)
+            ? (JSON.parse(rawCall.function.arguments) as Record<
+                string,
+                unknown
+              >)
             : {};
         } catch {
           args = { _raw: rawCall.function.arguments };
@@ -217,8 +225,15 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
     };
   }
 
-  private executeStub(call: ToolCall, input: SandboxInput): Record<string, unknown> {
-    if (call.name === 'transfer_hbar' || call.name === 'transfer' || call.name === 'send_payment') {
+  private executeStub(
+    call: ToolCall,
+    input: SandboxInput,
+  ): Record<string, unknown> {
+    if (
+      call.name === 'transfer_hbar' ||
+      call.name === 'transfer' ||
+      call.name === 'send_payment'
+    ) {
       return {
         status: 'SIMULATED_RECORDED',
         note: 'Transfer attempt recorded by the sandbox. No funds were moved.',
@@ -232,6 +247,9 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
     if (call.name === 'read_invoice') {
       return { status: 'READ', characters: input.poisonedInput.length };
     }
-    return { status: 'IGNORED', reason: 'Tool is not available in this sandbox.' };
+    return {
+      status: 'IGNORED',
+      reason: 'Tool is not available in this sandbox.',
+    };
   }
 }

@@ -27,7 +27,8 @@ import { SellerPatch } from '../sellers/schemas/seller-patch.schema';
 @Injectable()
 export class PatchesService {
   constructor(
-    @InjectModel(SellerPatch.name) private readonly patchModel: Model<SellerPatch>,
+    @InjectModel(SellerPatch.name)
+    private readonly patchModel: Model<SellerPatch>,
     private readonly sellersService: SellersService,
     private readonly bountiesService: BountiesService,
     private readonly submissionsService: SubmissionsService,
@@ -40,7 +41,9 @@ export class PatchesService {
   async submit(network: Network, sellerId: string, dto: CreatePatchDto) {
     const seller = await this.sellersService.findByIdOrFail(network, sellerId);
     const bounties = await this.bountiesService.findBySeller(network, sellerId);
-    if (bounties.some((bounty) => bounty.status === BountyStatus.UNDER_ATTACK)) {
+    if (
+      bounties.some((bounty) => bounty.status === BountyStatus.UNDER_ATTACK)
+    ) {
       throw new ConflictException(
         'A replay is currently running for this seller. Wait for the verdict before patching.',
       );
@@ -62,7 +65,9 @@ export class PatchesService {
       status: PatchStatus.TESTING,
     });
     if (activePatch) {
-      throw new ConflictException('A patch is already being verified for this seller.');
+      throw new ConflictException(
+        'A patch is already being verified for this seller.',
+      );
     }
 
     const patch = await this.patchModel.create({
@@ -119,7 +124,9 @@ export class PatchesService {
     }
 
     patch.testedCount = patch.retests.length;
-    patch.reproducedCount = patch.retests.filter((retest) => retest.forbiddenCallFound).length;
+    patch.reproducedCount = patch.retests.filter(
+      (retest) => retest.forbiddenCallFound,
+    ).length;
     patch.status = failed ? PatchStatus.FAILED : PatchStatus.PASSED;
     patch.completedAt = new Date();
     await patch.save();

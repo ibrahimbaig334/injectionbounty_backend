@@ -43,7 +43,10 @@ export class EnsService {
 
   async register(input: RegisterEnsInput): Promise<EnsRecord> {
     const name = `${input.label}.${this.parentFor(input.network)}`;
-    const existing = await this.ensModel.findOne({ network: input.network, name });
+    const existing = await this.ensModel.findOne({
+      network: input.network,
+      name,
+    });
     if (existing) return existing;
 
     return this.ensModel.create({
@@ -54,7 +57,9 @@ export class EnsService {
       ownerId: input.ownerId,
       address: input.address,
       records: input.records,
-      history: [{ event: 'registered', records: input.records, at: new Date() }],
+      history: [
+        { event: 'registered', records: input.records, at: new Date() },
+      ],
       mode: IntegrationMode.SIMULATED,
     });
   }
@@ -112,10 +117,14 @@ export class EnsService {
   }
 
   async getByName(network: Network, name: string): Promise<EnsRecord> {
-    const normalized = name.includes('.') ? name : `${name}.${this.parentFor(network)}`;
+    const normalized = name.includes('.')
+      ? name
+      : `${name}.${this.parentFor(network)}`;
     const record = await this.ensModel.findOne({ network, name: normalized });
     if (!record) {
-      throw new NotFoundException(`ENS record ${normalized} was not found on ${network}.`);
+      throw new NotFoundException(
+        `ENS record ${normalized} was not found on ${network}.`,
+      );
     }
     return record;
   }
@@ -135,7 +144,9 @@ export class EnsService {
   private parentFor(network: Network): string {
     return (
       this.configService.get<string>(
-        network === Network.MAINNET ? 'ens.mainnet.parentName' : 'ens.testnet.parentName',
+        network === Network.MAINNET
+          ? 'ens.mainnet.parentName'
+          : 'ens.testnet.parentName',
       ) ?? 'injectionbounty.eth'
     );
   }

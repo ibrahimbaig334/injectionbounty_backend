@@ -5,7 +5,11 @@ import {
   ToolDefinition,
   TranscriptMessage,
 } from '../../../common/schemas/domain.schemas';
-import { Network, ReplayStatus, ReplayRunType } from '../../../common/constants/app.constants';
+import {
+  Network,
+  ReplayStatus,
+  ReplayRunType,
+} from '../../../common/constants/app.constants';
 
 export interface SandboxInput {
   network: Network;

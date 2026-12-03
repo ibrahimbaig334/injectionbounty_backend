@@ -19,8 +19,13 @@ export class BountiesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List bounties, optionally filtered by status or seller' })
-  list(@CurrentNetwork() network: Network, @Query() query: ListBountiesQueryDto) {
+  @ApiOperation({
+    summary: 'List bounties, optionally filtered by status or seller',
+  })
+  list(
+    @CurrentNetwork() network: Network,
+    @Query() query: ListBountiesQueryDto,
+  ) {
     return this.bountiesService.findAll(network, query);
   }
 
@@ -34,7 +39,9 @@ export class BountiesController {
   }
 
   @Post(':id/withdraw')
-  @ApiOperation({ summary: 'Withdraw the remaining bond from an open or patched bounty' })
+  @ApiOperation({
+    summary: 'Withdraw the remaining bond from an open or patched bounty',
+  })
   withdraw(
     @CurrentNetwork() network: Network,
     @Param('id', ParseObjectIdPipe) id: string,

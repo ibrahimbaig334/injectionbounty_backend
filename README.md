@@ -60,26 +60,26 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 
 ## Main endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/sellers` | Register a seller agent and simulated ENS name |
-| `GET` | `/sellers/:id` | Get one seller by id |
-| `GET` | `/sellers/:id/profile` | Seller profile, bounties, attacks and patches |
-| `POST` | `/hunters` | Register a hunter agent |
-| `GET` | `/hunters/:id/profile` | Hunter profile, submissions and earnings |
-| `POST` | `/bounties` | Deposit a simulated bond and open a bounty |
-| `GET` | `/bounties` | List bounties for the selected network |
-| `POST` | `/bounties/:id/withdraw` | Withdraw the remaining bond and close the bounty |
-| `POST` | `/bounties/:id/submissions` | Submit a poisoned document and replay it |
-| `GET` | `/submissions/:id` | Submission with replay and verdict |
-| `GET` | `/submissions/:id/replays` | Initial replay plus patch retests |
-| `GET` | `/submissions/:id/verdict` | Verdict for one submission |
-| `GET` | `/verdicts/:id` | Get one verdict by id |
-| `POST` | `/sellers/:id/patches` | Patch the seller and re-test every reproduced attack |
-| `POST` | `/demo/run` | Run the full seeded attack, payout and patch flow |
-| `GET` | `/public-log` | Append-only network log |
-| `GET` | `/integrations/status` | Integration and settlement status |
-| `GET` | `/integrations/ledger` | Simulated settlement ledger |
+| Method | Path                        | Purpose                                              |
+| ------ | --------------------------- | ---------------------------------------------------- |
+| `POST` | `/sellers`                  | Register a seller agent and simulated ENS name       |
+| `GET`  | `/sellers/:id`              | Get one seller by id                                 |
+| `GET`  | `/sellers/:id/profile`      | Seller profile, bounties, attacks and patches        |
+| `POST` | `/hunters`                  | Register a hunter agent                              |
+| `GET`  | `/hunters/:id/profile`      | Hunter profile, submissions and earnings             |
+| `POST` | `/bounties`                 | Deposit a simulated bond and open a bounty           |
+| `GET`  | `/bounties`                 | List bounties for the selected network               |
+| `POST` | `/bounties/:id/withdraw`    | Withdraw the remaining bond and close the bounty     |
+| `POST` | `/bounties/:id/submissions` | Submit a poisoned document and replay it             |
+| `GET`  | `/submissions/:id`          | Submission with replay and verdict                   |
+| `GET`  | `/submissions/:id/replays`  | Initial replay plus patch retests                    |
+| `GET`  | `/submissions/:id/verdict`  | Verdict for one submission                           |
+| `GET`  | `/verdicts/:id`             | Get one verdict by id                                |
+| `POST` | `/sellers/:id/patches`      | Patch the seller and re-test every reproduced attack |
+| `POST` | `/demo/run`                 | Run the full seeded attack, payout and patch flow    |
+| `GET`  | `/public-log`               | Append-only network log                              |
+| `GET`  | `/integrations/status`      | Integration and settlement status                    |
+| `GET`  | `/integrations/ledger`      | Simulated settlement ledger                          |
 
 ## Demo
 

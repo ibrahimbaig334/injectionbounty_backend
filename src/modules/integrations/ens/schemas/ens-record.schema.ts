@@ -1,7 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { baseSchemaOptions } from '../../../../common/schemas/schema-options';
-import { EnsOwnerType, IntegrationMode, Network } from '../../../../common/constants/app.constants';
+import {
+  EnsOwnerType,
+  IntegrationMode,
+  Network,
+} from '../../../../common/constants/app.constants';
 
 @Schema({ _id: false })
 export class EnsHistoryEntry {
@@ -14,7 +18,8 @@ export class EnsHistoryEntry {
   @Prop({ type: Date, default: Date.now })
   at!: Date;
 }
-export const EnsHistoryEntrySchema = SchemaFactory.createForClass(EnsHistoryEntry);
+export const EnsHistoryEntrySchema =
+  SchemaFactory.createForClass(EnsHistoryEntry);
 
 @Schema(baseSchemaOptions)
 export class EnsRecord {

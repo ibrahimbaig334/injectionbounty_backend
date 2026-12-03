@@ -16,7 +16,9 @@ export class AppController {
   constructor(private readonly configService: ConfigService) {}
 
   @Get()
-  @ApiOperation({ summary: 'API metadata, enabled networks and sandbox disclaimer' })
+  @ApiOperation({
+    summary: 'API metadata, enabled networks and sandbox disclaimer',
+  })
   getInfo() {
     return {
       app: APP_NAME,

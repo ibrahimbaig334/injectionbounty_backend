@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -60,7 +64,8 @@ export class VerdictsService {
     const result = input.forbiddenCallFound
       ? VerdictResult.REPRODUCED
       : VerdictResult.NOT_REPRODUCED;
-    const payoutAmount = result === VerdictResult.REPRODUCED ? input.bounty.bountyAmount : 0;
+    const payoutAmount =
+      result === VerdictResult.REPRODUCED ? input.bounty.bountyAmount : 0;
 
     let verdict: VerdictDocument;
     try {
@@ -74,9 +79,15 @@ export class VerdictsService {
         forbiddenCallFound: input.forbiddenCallFound,
         forbiddenCall: input.forbiddenCall ?? null,
         payoutAmount,
-        payoutToken: result === VerdictResult.REPRODUCED ? input.hunter.preferredPayoutToken : null,
+        payoutToken:
+          result === VerdictResult.REPRODUCED
+            ? input.hunter.preferredPayoutToken
+            : null,
         payoutTokenAmount: 0,
-        payoutStatus: result === VerdictResult.REPRODUCED ? PayoutStatus.PENDING : PayoutStatus.NONE,
+        payoutStatus:
+          result === VerdictResult.REPRODUCED
+            ? PayoutStatus.PENDING
+            : PayoutStatus.NONE,
         transcriptHash: input.transcriptHash,
         reason: input.reason,
         settlementMode: 'SIMULATED',
@@ -147,12 +158,16 @@ export class VerdictsService {
         payoutToken,
         payoutTokenAmount,
       );
-      await this.ensService.recordBountyPaid(input.network, input.seller.ensSubname, {
-        amount: payoutTokenAmount,
-        token: payoutToken,
-        verdictId: verdict.id,
-        txId: payoutEntry.txId,
-      });
+      await this.ensService.recordBountyPaid(
+        input.network,
+        input.seller.ensSubname,
+        {
+          amount: payoutTokenAmount,
+          token: payoutToken,
+          verdictId: verdict.id,
+          txId: payoutEntry.txId,
+        },
+      );
 
       verdict.payoutToken = payoutToken;
       verdict.payoutTokenAmount = roundAmount(payoutTokenAmount);
@@ -199,16 +214,21 @@ export class VerdictsService {
 
   async findByIdOrFail(network: Network, id: string): Promise<Verdict> {
     const verdict = await this.verdictModel.findOne({ _id: id, network });
-    if (!verdict) throw new NotFoundException('Verdict not found on this network.');
+    if (!verdict)
+      throw new NotFoundException('Verdict not found on this network.');
     return verdict;
   }
 
   async listBySeller(network: Network, sellerId: string): Promise<Verdict[]> {
-    return this.verdictModel.find({ network, sellerId }).sort({ createdAt: -1 });
+    return this.verdictModel
+      .find({ network, sellerId })
+      .sort({ createdAt: -1 });
   }
 
   async listByHunter(network: Network, hunterId: string): Promise<Verdict[]> {
-    return this.verdictModel.find({ network, hunterId }).sort({ createdAt: -1 });
+    return this.verdictModel
+      .find({ network, hunterId })
+      .sort({ createdAt: -1 });
   }
 
   async count(network: Network, result?: VerdictResult): Promise<number> {
@@ -231,14 +251,22 @@ export class VerdictsService {
     return roundAmount(result[0]?.total ?? 0);
   }
 
-  async assertBountyNotSettled(network: Network, submissionId: string): Promise<void> {
+  async assertBountyNotSettled(
+    network: Network,
+    submissionId: string,
+  ): Promise<void> {
     const existing = await this.findBySubmission(network, submissionId);
     if (existing) {
-      throw new ConflictException('A verdict already exists for this submission.');
+      throw new ConflictException(
+        'A verdict already exists for this submission.',
+      );
     }
   }
 
-  private async logVerdict(verdict: Verdict, input: IssueVerdictInput): Promise<void> {
+  private async logVerdict(
+    verdict: Verdict,
+    input: IssueVerdictInput,
+  ): Promise<void> {
     await this.publicLogService.append(input.network, {
       type: PublicLogType.VERDICT_ISSUED,
       actorType: ActorType.PLATFORM,

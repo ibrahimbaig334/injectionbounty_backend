@@ -14,7 +14,10 @@ import {
   Network,
   PublicLogType,
 } from '../../common/constants/app.constants';
-import { PaginationQueryDto, paginate } from '../../common/dto/pagination-query.dto';
+import {
+  PaginationQueryDto,
+  paginate,
+} from '../../common/dto/pagination-query.dto';
 import { roundAmount } from '../../common/utils/amount.util';
 import { generateSimulatedWallet } from '../../common/utils/string.util';
 import { EnsService } from '../integrations/ens/ens.service';
@@ -41,7 +44,10 @@ export class HuntersService {
   ) {}
 
   async create(network: Network, dto: CreateHunterDto): Promise<Hunter> {
-    const ensName = await this.ensService.allocateName(network, dto.displayName);
+    const ensName = await this.ensService.allocateName(
+      network,
+      dto.displayName,
+    );
     const hunter = await this.hunterModel.create({
       network,
       displayName: dto.displayName,
@@ -57,7 +63,10 @@ export class HuntersService {
   }
 
   async ensureSeed(network: Network, seed: SeedHunterInput): Promise<Hunter> {
-    const existing = await this.hunterModel.findOne({ network, seedKey: seed.seedKey });
+    const existing = await this.hunterModel.findOne({
+      network,
+      seedKey: seed.seedKey,
+    });
     if (existing) return existing;
 
     const ensName = await this.ensService.allocateName(network, seed.ensLabel);
@@ -104,15 +113,23 @@ export class HuntersService {
 
   async findByIdOrFail(network: Network, id: string): Promise<Hunter> {
     const hunter = await this.hunterModel.findOne({ _id: id, network });
-    if (!hunter) throw new NotFoundException('Hunter not found on this network.');
+    if (!hunter)
+      throw new NotFoundException('Hunter not found on this network.');
     return hunter;
   }
 
-  async findBySeedKey(network: Network, seedKey: string): Promise<Hunter | null> {
+  async findBySeedKey(
+    network: Network,
+    seedKey: string,
+  ): Promise<Hunter | null> {
     return this.hunterModel.findOne({ network, seedKey });
   }
 
-  async deductFee(network: Network, hunterId: string, amount: number): Promise<Hunter> {
+  async deductFee(
+    network: Network,
+    hunterId: string,
+    amount: number,
+  ): Promise<Hunter> {
     if (amount <= 0) return this.findByIdOrFail(network, hunterId);
     const hunter = await this.hunterModel.findOneAndUpdate(
       {
@@ -144,7 +161,11 @@ export class HuntersService {
     );
   }
 
-  async refundFee(network: Network, hunterId: string, amount: number): Promise<void> {
+  async refundFee(
+    network: Network,
+    hunterId: string,
+    amount: number,
+  ): Promise<void> {
     await this.credit(network, hunterId, Currency.HBAR, amount);
   }
 
@@ -161,14 +182,19 @@ export class HuntersService {
       ownerId: hunter._id,
       address: hunter.walletAddress,
       records: {
-        'injectionbounty.role': hunter.isHuman ? 'human-hunter' : 'hunter-agent',
+        'injectionbounty.role': hunter.isHuman
+          ? 'human-hunter'
+          : 'hunter-agent',
         'injectionbounty.wallet': hunter.walletAddress,
         'injectionbounty.preferred-payout-token': hunter.preferredPayoutToken,
       },
     });
   }
 
-  private async logRegistration(network: Network, hunter: Hunter): Promise<void> {
+  private async logRegistration(
+    network: Network,
+    hunter: Hunter,
+  ): Promise<void> {
     await this.publicLogService.append(network, {
       type: PublicLogType.HUNTER_REGISTERED,
       actorType: hunter.isHuman ? ActorType.HUMAN : ActorType.HUNTER,

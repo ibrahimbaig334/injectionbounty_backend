@@ -11,7 +11,9 @@ export class ProfilesController {
   constructor(private readonly profilesService: ProfilesService) {}
 
   @Get('sellers/:id/profile')
-  @ApiOperation({ summary: 'Get a seller profile, ENS record, bounties, attacks and patches' })
+  @ApiOperation({
+    summary: 'Get a seller profile, ENS record, bounties, attacks and patches',
+  })
   sellerProfile(
     @CurrentNetwork() network: Network,
     @Param('id', ParseObjectIdPipe) id: string,
@@ -20,7 +22,9 @@ export class ProfilesController {
   }
 
   @Get('hunters/:id/profile')
-  @ApiOperation({ summary: 'Get a hunter profile, ENS record, submissions and earnings' })
+  @ApiOperation({
+    summary: 'Get a hunter profile, ENS record, submissions and earnings',
+  })
   hunterProfile(
     @CurrentNetwork() network: Network,
     @Param('id', ParseObjectIdPipe) id: string,

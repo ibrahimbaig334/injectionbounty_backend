@@ -1,4 +1,11 @@
-import { IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { Currency } from '../../../common/constants/app.constants';
 
 const WALLET_PATTERN = /^(0\.0\.\d+|0x[a-fA-F0-9]{40})$/;

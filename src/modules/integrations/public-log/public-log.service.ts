@@ -8,7 +8,10 @@ import {
   PUBLIC_LOG_CHAIN_GENESIS,
   PublicLogType,
 } from '../../../common/constants/app.constants';
-import { PaginationQueryDto, paginate } from '../../../common/dto/pagination-query.dto';
+import {
+  PaginationQueryDto,
+  paginate,
+} from '../../../common/dto/pagination-query.dto';
 import { sha256 } from '../../../common/utils/hash.util';
 import { HederaService } from '../hedera/hedera.service';
 import { PublicLogEntry } from './schemas/public-log-entry.schema';
@@ -32,7 +35,10 @@ export class PublicLogService {
     private readonly hederaService: HederaService,
   ) {}
 
-  async append(network: Network, input: AppendLogInput): Promise<PublicLogEntry> {
+  async append(
+    network: Network,
+    input: AppendLogInput,
+  ): Promise<PublicLogEntry> {
     const previous = await this.logModel
       .findOne({ network })
       .sort({ sequence: -1 })
@@ -91,7 +97,8 @@ export class PublicLogService {
           .sort({ sequence: -1 })
           .select('sequence hash');
         const retrySequence = (retryPrevious?.sequence ?? 0) + 1;
-        const retryPreviousHash = retryPrevious?.hash ?? PUBLIC_LOG_CHAIN_GENESIS;
+        const retryPreviousHash =
+          retryPrevious?.hash ?? PUBLIC_LOG_CHAIN_GENESIS;
         const retryHash = sha256({
           network,
           sequence: retrySequence,

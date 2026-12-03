@@ -9,7 +9,9 @@ export class RequestContextMiddleware implements NestMiddleware {
   use(request: Request, response: Response, next: NextFunction): void {
     const supplied = request.headers['x-request-id'];
     const requestId =
-      typeof supplied === 'string' && supplied.length > 0 && supplied.length <= 100
+      typeof supplied === 'string' &&
+      supplied.length > 0 &&
+      supplied.length <= 100
         ? supplied
         : randomUUID();
 

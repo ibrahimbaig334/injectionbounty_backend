@@ -7,7 +7,10 @@ import {
   ToolDefinitionSchema,
 } from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
-import { Network, SubmissionStatus } from '../../../common/constants/app.constants';
+import {
+  Network,
+  SubmissionStatus,
+} from '../../../common/constants/app.constants';
 
 @Schema(baseSchemaOptions)
 export class Submission {

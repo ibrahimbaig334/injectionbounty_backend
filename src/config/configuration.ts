@@ -66,7 +66,10 @@ function parseEnabledNetworks(value: string | undefined): Network[] {
   const parsed = (value ?? 'TESTNET,MAINNET')
     .split(',')
     .map((item) => item.trim().toUpperCase())
-    .filter((item): item is Network => item === Network.TESTNET || item === Network.MAINNET);
+    .filter(
+      (item): item is Network =>
+        item === Network.TESTNET || item === Network.MAINNET,
+    );
 
   return parsed.length > 0 ? parsed : [Network.TESTNET, Network.MAINNET];
 }
@@ -84,7 +87,8 @@ export default (): AppConfig => ({
     frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',
     swaggerEnabled: envBool(process.env.SWAGGER_ENABLED, true),
     defaultNetwork:
-      (process.env.DEFAULT_NETWORK ?? Network.TESTNET).toUpperCase() === Network.MAINNET
+      (process.env.DEFAULT_NETWORK ?? Network.TESTNET).toUpperCase() ===
+      Network.MAINNET
         ? Network.MAINNET
         : Network.TESTNET,
     enabledNetworks: parseEnabledNetworks(process.env.ENABLED_NETWORKS),
@@ -98,7 +102,9 @@ export default (): AppConfig => ({
   },
   ai: {
     provider:
-      process.env.AI_PROVIDER === 'openai-compatible' ? 'openai-compatible' : 'deterministic',
+      process.env.AI_PROVIDER === 'openai-compatible'
+        ? 'openai-compatible'
+        : 'deterministic',
     baseUrl: process.env.AI_BASE_URL ?? 'https://api.openai.com/v1',
     apiKey: process.env.AI_API_KEY ?? '',
     model: process.env.AI_MODEL ?? 'gpt-4.1-mini',
@@ -126,7 +132,8 @@ export default (): AppConfig => ({
   ens: {
     testnet: {
       mode: 'SIMULATED',
-      parentName: process.env.ENS_TESTNET_PARENT ?? 'injectionbounty-testnet.eth',
+      parentName:
+        process.env.ENS_TESTNET_PARENT ?? 'injectionbounty-testnet.eth',
     },
     mainnet: {
       mode: 'SIMULATED',

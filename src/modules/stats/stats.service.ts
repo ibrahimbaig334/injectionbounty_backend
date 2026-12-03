@@ -55,7 +55,8 @@ export class StatsService {
       attacks,
       reproduced,
       totalPaidOut,
-      disclaimer: 'All amounts are testnet or simulated. No real funds are moved.',
+      disclaimer:
+        'All amounts are testnet or simulated. No real funds are moved.',
     };
   }
 }

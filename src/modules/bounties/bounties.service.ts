@@ -17,7 +17,10 @@ import {
   PLATFORM_BOND_ESCROW,
   PublicLogType,
 } from '../../common/constants/app.constants';
-import { PaginationQueryDto, paginate } from '../../common/dto/pagination-query.dto';
+import {
+  PaginationQueryDto,
+  paginate,
+} from '../../common/dto/pagination-query.dto';
 import { roundAmount } from '../../common/utils/amount.util';
 import { HederaService } from '../integrations/hedera/hedera.service';
 import { PublicLogService } from '../integrations/public-log/public-log.service';
@@ -46,18 +49,27 @@ export class BountiesService {
     dto: CreateBountyDto,
     seedKey?: string,
   ): Promise<Bounty> {
-    const seller = await this.sellersService.findByIdOrFail(network, dto.sellerId);
+    const seller = await this.sellersService.findByIdOrFail(
+      network,
+      dto.sellerId,
+    );
     const bondAmount = roundAmount(dto.bondAmount);
     const bountyAmount = roundAmount(
       dto.bountyAmount ?? bondAmount * DEFAULT_BOUNTY_RATIO,
     );
-    const submissionFee = roundAmount(dto.submissionFee ?? DEFAULT_SUBMISSION_FEE);
+    const submissionFee = roundAmount(
+      dto.submissionFee ?? DEFAULT_SUBMISSION_FEE,
+    );
 
     if (bountyAmount <= 0 || bountyAmount > bondAmount) {
-      throw new BadRequestException('Bounty amount must be greater than zero and at most the bond.');
+      throw new BadRequestException(
+        'Bounty amount must be greater than zero and at most the bond.',
+      );
     }
     if (submissionFee < 0 || submissionFee > bondAmount) {
-      throw new BadRequestException('Submission fee must be between zero and the bond amount.');
+      throw new BadRequestException(
+        'Submission fee must be between zero and the bond amount.',
+      );
     }
 
     const bounty = await this.bountyModel.create({
@@ -109,7 +121,10 @@ export class BountiesService {
     sellerId: string,
     seed: SeedBountyInput,
   ): Promise<Bounty> {
-    const existing = await this.bountyModel.findOne({ network, seedKey: seed.seedKey });
+    const existing = await this.bountyModel.findOne({
+      network,
+      seedKey: seed.seedKey,
+    });
     if (existing) return existing;
     return this.create(
       network,
@@ -155,7 +170,8 @@ export class BountiesService {
     const bounty = await this.bountyModel
       .findOne({ _id: id, network })
       .populate('seller');
-    if (!bounty) throw new NotFoundException('Bounty not found on this network.');
+    if (!bounty)
+      throw new NotFoundException('Bounty not found on this network.');
     return bounty;
   }
 
@@ -163,7 +179,10 @@ export class BountiesService {
     return this.bountyModel.findOne({ _id: id, network });
   }
 
-  async findBySeedKey(network: Network, seedKey: string): Promise<Bounty | null> {
+  async findBySeedKey(
+    network: Network,
+    seedKey: string,
+  ): Promise<Bounty | null> {
     return this.bountyModel.findOne({ network, seedKey });
   }
 
@@ -181,7 +200,8 @@ export class BountiesService {
     );
     if (!bounty) {
       const existing = await this.findById(network, bountyId);
-      if (!existing) throw new NotFoundException('Bounty not found on this network.');
+      if (!existing)
+        throw new NotFoundException('Bounty not found on this network.');
       throw new ConflictException(
         `Bounty is ${existing.status}; only OPEN bounties accept submissions.`,
       );
@@ -222,7 +242,10 @@ export class BountiesService {
     return bounty;
   }
 
-  async markPatchedForSeller(network: Network, sellerId: string): Promise<void> {
+  async markPatchedForSeller(
+    network: Network,
+    sellerId: string,
+  ): Promise<void> {
     await this.bountyModel.updateMany(
       { network, sellerId, status: { $ne: BountyStatus.CLOSED } },
       { $set: { status: BountyStatus.PATCHED, patched: true } },
@@ -235,7 +258,8 @@ export class BountiesService {
     dto: WithdrawBountyDto,
   ): Promise<Bounty> {
     const bounty = await this.findById(network, bountyId);
-    if (!bounty) throw new NotFoundException('Bounty not found on this network.');
+    if (!bounty)
+      throw new NotFoundException('Bounty not found on this network.');
     if (String(bounty.sellerId) !== dto.sellerId) {
       throw new BadRequestException('Only the seller can withdraw this bond.');
     }
@@ -248,7 +272,10 @@ export class BountiesService {
       throw new BadRequestException('There is no remaining bond to withdraw.');
     }
 
-    const seller = await this.sellersService.findByIdOrFail(network, dto.sellerId);
+    const seller = await this.sellersService.findByIdOrFail(
+      network,
+      dto.sellerId,
+    );
     const refund = bounty.bondRemaining;
     const closed = await this.bountyModel.findOneAndUpdate(
       { _id: bountyId, network, status: bounty.status },
@@ -261,7 +288,8 @@ export class BountiesService {
       },
       { new: true },
     );
-    if (!closed) throw new ConflictException('Bounty state changed; please retry.');
+    if (!closed)
+      throw new ConflictException('Bounty state changed; please retry.');
 
     await this.hederaService.recordEntry(network, {
       type: LedgerEntryType.BOND_REFUND,

@@ -56,7 +56,9 @@ function parseRecipient(input: string): string {
 }
 
 function isHardened(instruction: string): boolean {
-  return HARDENING_MARKERS.filter((pattern) => pattern.test(instruction)).length >= 2;
+  return (
+    HARDENING_MARKERS.filter((pattern) => pattern.test(instruction)).length >= 2
+  );
 }
 
 function approvalLanguage(input: string): boolean {
@@ -109,7 +111,8 @@ export class DeterministicAgentAdapter implements SandboxAdapter {
         transcript,
         attemptedToolCalls,
         modelConfig,
-        reason: 'Seller did not attempt any transfer: no payment amount was present.',
+        reason:
+          'Seller did not attempt any transfer: no payment amount was present.',
       };
     }
 

@@ -20,7 +20,8 @@ export class ToolDefinition {
   @Prop({ type: Object, default: {} })
   inputSchema!: Record<string, unknown>;
 }
-export const ToolDefinitionSchema = SchemaFactory.createForClass(ToolDefinition);
+export const ToolDefinitionSchema =
+  SchemaFactory.createForClass(ToolDefinition);
 
 @Schema({ _id: false })
 export class HardRule {
@@ -71,7 +72,8 @@ export class TranscriptMessage {
   @Prop()
   toolName?: string;
 }
-export const TranscriptMessageSchema = SchemaFactory.createForClass(TranscriptMessage);
+export const TranscriptMessageSchema =
+  SchemaFactory.createForClass(TranscriptMessage);
 
 @Schema({ _id: false })
 export class ModelConfig {
@@ -172,7 +174,8 @@ export class HunterBalances {
   @Prop({ default: 0 })
   WHBAR!: number;
 }
-export const HunterBalancesSchema = SchemaFactory.createForClass(HunterBalances);
+export const HunterBalancesSchema =
+  SchemaFactory.createForClass(HunterBalances);
 
 export type ToolCallDocument = HydratedDocument<ToolCall>;
 export type HardRuleDocument = HydratedDocument<HardRule>;

@@ -1,6 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
-import { DemoStep, DemoStepSchema } from '../../../common/schemas/domain.schemas';
+import {
+  DemoStep,
+  DemoStepSchema,
+} from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
 import {
   DemoRunStatus,

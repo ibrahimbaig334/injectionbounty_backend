@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 
-function sortValue(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
+function sortValue(
+  value: unknown,
+  seen: WeakSet<object> = new WeakSet(),
+): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => sortValue(item, seen));
   }

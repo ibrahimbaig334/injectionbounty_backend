@@ -46,12 +46,15 @@ export class HederaService implements OnModuleInit {
 
   constructor(
     private readonly configService: ConfigService,
-    @InjectModel(LedgerEntry.name) private readonly ledgerModel: Model<LedgerEntry>,
+    @InjectModel(LedgerEntry.name)
+    private readonly ledgerModel: Model<LedgerEntry>,
   ) {}
 
   onModuleInit(): void {
     for (const key of ['testnet', 'mainnet'] as const) {
-      const config = this.configService.get<NetworkHederaConfig>(`hedera.${key}`);
+      const config = this.configService.get<NetworkHederaConfig>(
+        `hedera.${key}`,
+      );
       if (!config || config.mode !== 'LIVE') continue;
       if (!config.operatorId || !config.operatorKey || !config.topicId) {
         this.logger.warn(
@@ -61,10 +64,17 @@ export class HederaService implements OnModuleInit {
       }
       try {
         const client =
-          config.network === Network.MAINNET ? Client.forMainnet() : Client.forTestnet();
-        client.setOperator(config.operatorId, PrivateKey.fromString(config.operatorKey));
+          config.network === Network.MAINNET
+            ? Client.forMainnet()
+            : Client.forTestnet();
+        client.setOperator(
+          config.operatorId,
+          PrivateKey.fromString(config.operatorKey),
+        );
         this.clients.set(config.network, client);
-        this.logger.log(`Hedera ${key} HCS client ready for topic ${config.topicId}.`);
+        this.logger.log(
+          `Hedera ${key} HCS client ready for topic ${config.topicId}.`,
+        );
       } catch (error) {
         this.logger.error(
           `Failed to initialize Hedera ${key} client: ${
@@ -90,7 +100,10 @@ export class HederaService implements OnModuleInit {
     };
   }
 
-  async recordEntry(network: Network, input: RecordLedgerInput): Promise<LedgerEntry> {
+  async recordEntry(
+    network: Network,
+    input: RecordLedgerInput,
+  ): Promise<LedgerEntry> {
     return this.ledgerModel.create({
       network,
       type: input.type,
@@ -108,7 +121,10 @@ export class HederaService implements OnModuleInit {
     });
   }
 
-  async submitTopicMessage(network: Network, message: string): Promise<TopicSubmission> {
+  async submitTopicMessage(
+    network: Network,
+    message: string,
+  ): Promise<TopicSubmission> {
     const config = this.configFor(network);
     const client = this.clients.get(network);
     if (!client || !config.topicId) {

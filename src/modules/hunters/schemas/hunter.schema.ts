@@ -27,7 +27,10 @@ export class Hunter {
   @Prop({ enum: Currency, default: Currency.HBAR })
   preferredPayoutToken!: Currency;
 
-  @Prop({ type: HunterBalancesSchema, default: () => ({ HBAR: 0, USDC: 0, WHBAR: 0 }) })
+  @Prop({
+    type: HunterBalancesSchema,
+    default: () => ({ HBAR: 0, USDC: 0, WHBAR: 0 }),
+  })
   balances!: HunterBalances;
 
   @Prop({ default: false })

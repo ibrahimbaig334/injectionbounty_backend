@@ -5,7 +5,9 @@ import { ReplayRun, ReplayRunSchema } from './schemas/replay-run.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: ReplayRun.name, schema: ReplayRunSchema }]),
+    MongooseModule.forFeature([
+      { name: ReplayRun.name, schema: ReplayRunSchema },
+    ]),
   ],
   providers: [ReplaysService],
   exports: [ReplaysService],

@@ -37,7 +37,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else if (typeof payload === 'object' && payload !== null) {
         const body = payload as Record<string, unknown>;
         message = (body.message as string | string[]) ?? exception.message;
-        error = (body.error as string) ?? exception.name.replace(/Exception$/, '');
+        error =
+          (body.error as string) ?? exception.name.replace(/Exception$/, '');
       }
     } else {
       const mongoError = exception as MongoLikeError;
@@ -57,7 +58,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         error = 'Bad Request';
         message = 'Invalid identifier or value.';
       } else {
-        const stack = exception instanceof Error ? exception.stack : String(exception);
+        const stack =
+          exception instanceof Error ? exception.stack : String(exception);
         this.logger.error(stack);
       }
     }
