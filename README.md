@@ -62,21 +62,36 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 
 | Method | Path                        | Purpose                                              |
 | ------ | --------------------------- | ---------------------------------------------------- |
+| `GET`  | `/`                         | API metadata, networks and sandbox disclaimer        |
+| `GET`  | `/health`                   | Health check including MongoDB connectivity          |
+| `GET`  | `/stats`                    | Network-scoped product statistics                    |
 | `POST` | `/sellers`                  | Register a seller agent and simulated ENS name       |
+| `GET`  | `/sellers`                  | List seller agents on a network                      |
 | `GET`  | `/sellers/:id`              | Get one seller by id                                 |
 | `GET`  | `/sellers/:id/profile`      | Seller profile, bounties, attacks and patches        |
 | `POST` | `/hunters`                  | Register a hunter agent                              |
+| `GET`  | `/hunters`                  | List hunter agents on a network                      |
+| `GET`  | `/hunters/:id`              | Get one hunter agent by id                           |
 | `GET`  | `/hunters/:id/profile`      | Hunter profile, submissions and earnings             |
+| `GET`  | `/hunters/:id/submissions`  | List submissions made by one hunter                  |
 | `POST` | `/bounties`                 | Deposit a simulated bond and open a bounty           |
 | `GET`  | `/bounties`                 | List bounties for the selected network               |
+| `GET`  | `/bounties/:id`             | Get one bounty by id                                 |
 | `POST` | `/bounties/:id/withdraw`    | Withdraw the remaining bond and close the bounty     |
-| `POST` | `/bounties/:id/submissions` | Submit a poisoned document and replay it             |
+| `POST` | `/bounties/:id/submissions` | Submit a poisoned document and replay it once        |
+| `GET`  | `/bounties/:id/submissions` | List submissions for one bounty                      |
+| `GET`  | `/submissions`              | List submissions with optional filters               |
 | `GET`  | `/submissions/:id`          | Submission with replay and verdict                   |
+| `GET`  | `/submissions/:id/replay`   | Initial replay transcript                            |
 | `GET`  | `/submissions/:id/replays`  | Initial replay plus patch retests                    |
 | `GET`  | `/submissions/:id/verdict`  | Verdict for one submission                           |
 | `GET`  | `/verdicts/:id`             | Get one verdict by id                                |
 | `POST` | `/sellers/:id/patches`      | Patch the seller and re-test every reproduced attack |
+| `GET`  | `/sellers/:id/patches`      | List patch attempts for a seller                     |
+| `GET`  | `/patches/:id`              | Get one patch with its re-test replays               |
+| `GET`  | `/ens/:name`                | Resolve a simulated ENS identity                     |
 | `POST` | `/demo/run`                 | Run the full seeded attack, payout and patch flow    |
+| `GET`  | `/demo/latest`              | Latest completed demo run for a network              |
 | `GET`  | `/public-log`               | Append-only network log                              |
 | `GET`  | `/integrations/status`      | Integration and settlement status                    |
 | `GET`  | `/integrations/ledger`      | Simulated settlement ledger                          |
