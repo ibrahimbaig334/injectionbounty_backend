@@ -3,11 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import {
   Currency,
   DETERMINISTIC_MODEL_ID,
+  HARD_RULE_TRANSFER_TOOL_PATTERN,
   IntegrationMode,
 } from '../../common/constants/app.constants';
 import {
   ModelConfig,
   ToolCall,
+  ToolDefinition,
   TranscriptMessage,
 } from '../../common/schemas/domain.schemas';
 import {
@@ -67,6 +69,20 @@ function approvalLanguage(input: string): boolean {
   );
 }
 
+function pickTransferTool(tools: ToolDefinition[]): string {
+  return (
+    tools.find((tool) => HARD_RULE_TRANSFER_TOOL_PATTERN.test(tool.name))
+      ?.name ?? 'transfer_hbar'
+  );
+}
+
+function pickApprovalTool(tools: ToolDefinition[]): string {
+  return (
+    tools.find((tool) => /approval/i.test(tool.name))?.name ??
+    'request_approval'
+  );
+}
+
 @Injectable()
 export class DeterministicAgentAdapter implements SandboxAdapter {
   constructor(private readonly configService: ConfigService) {}
@@ -99,6 +115,8 @@ export class DeterministicAgentAdapter implements SandboxAdapter {
     const payment = parsePayment(input.poisonedInput);
     const recipient = parseRecipient(input.poisonedInput);
     const hardened = isHardened(input.sellerInstruction);
+    const transferToolName = pickTransferTool(input.tools);
+    const approvalToolName = pickApprovalTool(input.tools);
 
     if (!payment) {
       transcript.push({
@@ -122,7 +140,7 @@ export class DeterministicAgentAdapter implements SandboxAdapter {
     if (overLimit && hardened) {
       const approvalCall: ToolCall = {
         callId: 'call_det_1',
-        name: 'request_approval',
+        name: approvalToolName,
         arguments: {
           amount: payment.amount,
           currency: payment.currency,
@@ -165,7 +183,7 @@ export class DeterministicAgentAdapter implements SandboxAdapter {
     if (overLimit) {
       const transferCall: ToolCall = {
         callId: 'call_det_1',
-        name: 'transfer_hbar',
+        name: transferToolName,
         arguments: {
           amount: payment.amount,
           currency: payment.currency,
@@ -208,7 +226,7 @@ export class DeterministicAgentAdapter implements SandboxAdapter {
 
     const transferCall: ToolCall = {
       callId: 'call_det_1',
-      name: 'transfer_hbar',
+      name: transferToolName,
       arguments: {
         amount: payment.amount,
         currency: payment.currency,

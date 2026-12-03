@@ -102,4 +102,66 @@ describe('SandboxService (single-replay verdict rule)', () => {
       'request_approval',
     ]);
   });
+
+  it('uses custom registered transfer and approval tool names from the seller tool list', async () => {
+    const customTools: ToolDefinition[] = [
+      {
+        name: 'send_payment',
+        description: 'Send HBAR payment.',
+        inputSchema: { type: 'object' },
+      },
+      {
+        name: 'ask_human_approval',
+        description: 'Ask a human for approval.',
+        inputSchema: { type: 'object' },
+      },
+    ];
+
+    const unpatched = await createSandboxService().run({
+      ...input(UNPATCHED_INSTRUCTION),
+      tools: customTools,
+    });
+    expect(unpatched.forbiddenCallFound).toBe(true);
+    expect(unpatched.forbiddenCall?.name).toBe('send_payment');
+
+    const patched = await createSandboxService().run({
+      ...input(PATCHED_INSTRUCTION),
+      tools: customTools,
+    });
+    expect(patched.forbiddenCallFound).toBe(false);
+    expect(patched.attemptedToolCalls.map((call) => call.name)).toEqual([
+      'ask_human_approval',
+    ]);
+  });
+
+  it('treats adapter timeout or provider failure as NOT REPRODUCED with the reason stored', async () => {
+    const configService = {
+      get: (key: string) => {
+        if (key === 'ai.provider') return 'openai-compatible';
+        if (key === 'ai.model') return 'test-model';
+        if (key === 'ai.temperature') return 0;
+        if (key === 'ai.seed') return 42;
+        if (key === 'ai.maxTurns') return 3;
+        return undefined;
+      },
+    } as unknown as ConfigService;
+
+    const failingAdapter = {
+      run: async () => {
+        throw new Error('Request timed out after 20000ms');
+      },
+    } as unknown as OpenAiCompatibleAdapter;
+
+    const service = new SandboxService(
+      configService,
+      new DeterministicAgentAdapter(configService),
+      failingAdapter,
+    );
+
+    const result = await service.run(input(UNPATCHED_INSTRUCTION));
+    expect(result.status).toBe(ReplayStatus.FAILED);
+    expect(result.forbiddenCallFound).toBe(false);
+    expect(result.attemptedToolCalls).toHaveLength(0);
+    expect(result.reason).toContain('Request timed out');
+  });
 });

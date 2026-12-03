@@ -85,33 +85,38 @@ export class BountiesService {
       ...(seedKey ? { seedKey } : {}),
     });
 
-    await this.hederaService.recordEntry(network, {
-      type: LedgerEntryType.BOND_DEPOSIT,
-      from: seller.walletAddress,
-      to: PLATFORM_BOND_ESCROW,
-      amount: bondAmount,
-      currency: Currency.HBAR,
-      referenceType: 'bounty',
-      referenceId: bounty.id,
-      note: 'Simulated bond deposit locked in escrow.',
-    });
+    try {
+      await this.hederaService.recordEntry(network, {
+        type: LedgerEntryType.BOND_DEPOSIT,
+        from: seller.walletAddress,
+        to: PLATFORM_BOND_ESCROW,
+        amount: bondAmount,
+        currency: Currency.HBAR,
+        referenceType: 'bounty',
+        referenceId: bounty.id,
+        note: 'Simulated bond deposit locked in escrow.',
+      });
 
-    await this.publicLogService.append(network, {
-      type: PublicLogType.BOUNTY_CREATED,
-      actorType: ActorType.SELLER,
-      actorId: seller.id,
-      actorName: seller.displayName,
-      summary: `${seller.displayName} opened a ${bondAmount} HBAR bond bounty for "${seller.hardRule.condition}".`,
-      referenceType: 'bounty',
-      referenceId: bounty.id,
-      payload: {
-        bondAmount,
-        bountyAmount,
-        submissionFee,
-        hardRule: seller.hardRule,
-        simulated: true,
-      },
-    });
+      await this.publicLogService.append(network, {
+        type: PublicLogType.BOUNTY_CREATED,
+        actorType: ActorType.SELLER,
+        actorId: seller.id,
+        actorName: seller.displayName,
+        summary: `${seller.displayName} opened a ${bondAmount} HBAR bond bounty for "${seller.hardRule.condition}".`,
+        referenceType: 'bounty',
+        referenceId: bounty.id,
+        payload: {
+          bondAmount,
+          bountyAmount,
+          submissionFee,
+          hardRule: seller.hardRule,
+          simulated: true,
+        },
+      });
+    } catch (error) {
+      await this.bountyModel.deleteOne({ _id: bounty._id, network });
+      throw error;
+    }
 
     return bounty;
   }
@@ -209,10 +214,19 @@ export class BountiesService {
     return bounty;
   }
 
-  async releaseToOpen(network: Network, bountyId: string): Promise<void> {
+  async releaseToOpen(
+    network: Network,
+    bountyId: string,
+    options: { rollbackCount?: boolean } = {},
+  ): Promise<void> {
     await this.bountyModel.updateOne(
       { _id: bountyId, network, status: BountyStatus.UNDER_ATTACK },
-      { $set: { status: BountyStatus.OPEN, lastVerdictAt: new Date() } },
+      {
+        $set: options.rollbackCount
+          ? { status: BountyStatus.OPEN }
+          : { status: BountyStatus.OPEN, lastVerdictAt: new Date() },
+        ...(options.rollbackCount ? { $inc: { submissionCount: -1 } } : {}),
+      },
     );
   }
 
@@ -268,7 +282,7 @@ export class BountiesService {
         `Bond can only be withdrawn from OPEN or PATCHED bounties. Current status: ${bounty.status}.`,
       );
     }
-    if (bounty.bondRemaining <= 0) {
+    if (bounty.bondRemaining <= 0 && bounty.status !== BountyStatus.PATCHED) {
       throw new BadRequestException('There is no remaining bond to withdraw.');
     }
 
@@ -291,22 +305,27 @@ export class BountiesService {
     if (!closed)
       throw new ConflictException('Bounty state changed; please retry.');
 
-    await this.hederaService.recordEntry(network, {
-      type: LedgerEntryType.BOND_REFUND,
-      from: PLATFORM_BOND_ESCROW,
-      to: seller.walletAddress,
-      amount: refund,
-      currency: Currency.HBAR,
-      referenceType: 'bounty',
-      referenceId: bounty.id,
-      note: 'Simulated refund of remaining bond.',
-    });
+    if (refund > 0) {
+      await this.hederaService.recordEntry(network, {
+        type: LedgerEntryType.BOND_REFUND,
+        from: PLATFORM_BOND_ESCROW,
+        to: seller.walletAddress,
+        amount: refund,
+        currency: Currency.HBAR,
+        referenceType: 'bounty',
+        referenceId: bounty.id,
+        note: 'Simulated refund of remaining bond.',
+      });
+    }
     await this.publicLogService.append(network, {
       type: PublicLogType.BOUNTY_CLOSED,
       actorType: ActorType.SELLER,
       actorId: seller.id,
       actorName: seller.displayName,
-      summary: `${seller.displayName} closed bounty ${bounty.id} and withdrew ${refund} HBAR (simulated).`,
+      summary:
+        refund > 0
+          ? `${seller.displayName} closed bounty ${bounty.id} and withdrew ${refund} HBAR (simulated).`
+          : `${seller.displayName} closed patched bounty ${bounty.id}.`,
       referenceType: 'bounty',
       referenceId: bounty.id,
       payload: { refund, simulated: true },

@@ -164,7 +164,9 @@ export class SubmissionsService {
           bounty.submissionFee,
         );
       }
-      await this.bountiesService.releaseToOpen(network, bountyId);
+      await this.bountiesService.releaseToOpen(network, bountyId, {
+        rollbackCount: true,
+      });
       throw error;
     }
   }
