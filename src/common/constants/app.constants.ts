@@ -1,5 +1,5 @@
 export const APP_NAME = 'InjectionBounty';
-export const APP_TAGLINE = 'Break it twice, get paid once.';
+export const APP_TAGLINE = 'Break it once, get paid.';
 export const API_PREFIX = 'api/v1';
 export const API_VERSION = '1.0.0';
 export const DEFAULT_PORT = 4000;
