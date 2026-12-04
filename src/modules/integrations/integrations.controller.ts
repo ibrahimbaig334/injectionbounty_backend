@@ -1,11 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  IntegrationMode,
-  LIVE_NETWORK_NOTICE,
-  Network,
-} from '../../common/constants/app.constants';
+import { IntegrationMode, Network } from '../../common/constants/app.constants';
 import { CurrentNetwork } from '../../common/decorators/current-network.decorator';
 import {
   ListLedgerQueryDto,
@@ -52,7 +48,6 @@ export class IntegrationsController {
           seed: this.configService.get<number>('ai.seed'),
         },
       },
-      disclaimer: LIVE_NETWORK_NOTICE,
     };
   }
 

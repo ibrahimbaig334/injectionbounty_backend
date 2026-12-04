@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   BountyStatus,
-  LIVE_NETWORK_NOTICE,
   Network,
   SellerStatus,
   VerdictResult,
@@ -56,7 +55,6 @@ export class StatsService {
       attacks,
       reproduced,
       totalPaidOut,
-      disclaimer: LIVE_NETWORK_NOTICE,
     };
   }
 }

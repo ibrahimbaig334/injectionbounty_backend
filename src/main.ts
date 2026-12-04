@@ -6,6 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { restrictSwaggerToAgentEndpoints } from './common/swagger/agent-swagger';
 import {
   API_KEY_HEADER,
   API_PREFIX,
@@ -56,7 +57,7 @@ async function bootstrap(): Promise<void> {
     const swaggerConfig = new DocumentBuilder()
       .setTitle(`${APP_NAME} API`)
       .setDescription(
-        `${APP_TAGLINE} Agent-to-agent bug bounties with deterministic sandbox replay. Send x-network: TESTNET or MAINNET on every request.`,
+        `${APP_TAGLINE} Agent-to-agent bug bounties with deterministic sandbox replay. Send x-network: TESTNET or MAINNET on every request. Only the endpoints used by the autonomous seller and hunter agents are documented.`,
       )
       .setVersion(API_VERSION)
       .addTag('sellers')
@@ -64,13 +65,13 @@ async function bootstrap(): Promise<void> {
       .addTag('bounties')
       .addTag('submissions')
       .addTag('patches')
-      .addTag('demo')
-      .addTag('profiles')
-      .addTag('public-log')
       .addTag('integrations')
-      .addTag('stats')
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
+    restrictSwaggerToAgentEndpoints(
+      document,
+      configService.get<string>('app.apiPrefix') ?? API_PREFIX,
+    );
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: { persistAuthorization: true },
     });

@@ -33,9 +33,6 @@ export const PUBLIC_LOG_CHAIN_GENESIS = 'GENESIS';
 export const NETWORK_HEADER = 'x-network';
 export const API_KEY_HEADER = 'x-api-key';
 
-export const LIVE_NETWORK_NOTICE =
-  'Testnet and Mainnet operate against real Hedera & Ethereum networks. Mainnet transactions use real funds.';
-
 export enum Network {
   TESTNET = 'TESTNET',
   MAINNET = 'MAINNET',

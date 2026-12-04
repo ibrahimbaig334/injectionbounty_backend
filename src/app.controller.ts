@@ -5,7 +5,6 @@ import {
   API_VERSION,
   APP_NAME,
   APP_TAGLINE,
-  LIVE_NETWORK_NOTICE,
   NETWORK_HEADER,
   Network,
 } from './common/constants/app.constants';
@@ -17,7 +16,7 @@ export class AppController {
 
   @Get()
   @ApiOperation({
-    summary: 'API metadata, enabled networks and sandbox disclaimer',
+    summary: 'API metadata and enabled networks',
   })
   getInfo() {
     return {
@@ -30,7 +29,6 @@ export class AppController {
       networkHeader: NETWORK_HEADER,
       docs: '/docs',
       apiPrefix: `/${this.configService.get<string>('app.apiPrefix')}`,
-      disclaimer: LIVE_NETWORK_NOTICE,
     };
   }
 }
