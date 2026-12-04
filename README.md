@@ -92,21 +92,9 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 | `GET`  | `/sellers/:id/patches`      | List patch attempts for a seller                            |
 | `GET`  | `/patches/:id`              | Get one patch with its re-test replays                      |
 | `GET`  | `/ens/:name`                | Resolve an ENS identity record                              |
-| `POST` | `/demo/run`                 | Run a live end-to-end attack, HBAR payout, and patch flow   |
-| `GET`  | `/demo/latest`              | Latest completed demo run for a network                     |
 | `GET`  | `/public-log`               | Append-only SHA-256 hash-chained log (+ optional HCS mirror)|
 | `GET`  | `/integrations/status`      | Live Hedera, ENS, Uniswap V3, and AI integration status     |
 | `GET`  | `/integrations/ledger`      | On-chain verified HBAR/swap settlement ledger               |
-
-## Live Demo
-
-Trigger a full Testnet end-to-end demonstration (requires funded `DEMO_TESTNET_*` and `HEDERA_TESTNET_*` accounts in `.env`):
-
-```bash
-curl -X POST -H "x-network: TESTNET" "http://localhost:4000/api/v1/demo/run?fresh=true"
-```
-
-It verifies real Hedera bond and fee transactions, replays the vulnerable seller against a poisoned invoice, sends an on-chain HBAR payout upon `REPRODUCED`, applies a hardened system instruction, and re-tests the exploit to prove the patch.
 
 ## Scripts
 

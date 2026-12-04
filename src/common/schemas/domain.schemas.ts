@@ -2,7 +2,6 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import {
   Currency,
-  DemoStepStatus,
   HardRuleAction,
   IntegrationMode,
   PatchStatus,
@@ -143,25 +142,6 @@ export class PatchRetest {
   transcriptHash!: string;
 }
 export const PatchRetestSchema = SchemaFactory.createForClass(PatchRetest);
-
-@Schema({ _id: false })
-export class DemoStep {
-  @Prop({ required: true })
-  key!: string;
-
-  @Prop({ required: true })
-  label!: string;
-
-  @Prop({ enum: DemoStepStatus, default: DemoStepStatus.PENDING })
-  status!: DemoStepStatus;
-
-  @Prop({ default: '' })
-  detail!: string;
-
-  @Prop({ type: Date, default: null })
-  at?: Date | null;
-}
-export const DemoStepSchema = SchemaFactory.createForClass(DemoStep);
 
 @Schema({ _id: false })
 export class HunterBalances {

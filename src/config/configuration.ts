@@ -82,12 +82,6 @@ export interface AppConfig {
   hedera: Record<'testnet' | 'mainnet', NetworkHederaConfig>;
   ens: Record<'testnet' | 'mainnet', NetworkEnsConfig>;
   uniswap: Record<'testnet' | 'mainnet', NetworkUniswapConfig>;
-  demo: {
-    testnetSellerAccountId: string;
-    testnetSellerKey: string;
-    testnetHunterAccountId: string;
-    testnetHunterKey: string;
-  };
 }
 
 function envInt(value: string | undefined, fallback: number): number {
@@ -194,12 +188,6 @@ export default (): AppConfig => {
         usdcAddress: ETHEREUM_CHAIN_CONFIG[Network.MAINNET].usdc,
         explorerUrl: ETHEREUM_CHAIN_CONFIG[Network.MAINNET].explorerUrl,
       },
-    },
-    demo: {
-      testnetSellerAccountId: process.env.DEMO_TESTNET_SELLER_ACCOUNT_ID ?? '',
-      testnetSellerKey: process.env.DEMO_TESTNET_SELLER_KEY ?? '',
-      testnetHunterAccountId: process.env.DEMO_TESTNET_HUNTER_ACCOUNT_ID ?? '',
-      testnetHunterKey: process.env.DEMO_TESTNET_HUNTER_KEY ?? '',
     },
   };
 };

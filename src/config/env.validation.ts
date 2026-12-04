@@ -37,11 +37,6 @@ export const envValidationSchema = Joi.object({
   UNISWAP_TESTNET_PRIVATE_KEY: Joi.string().allow('').default(''),
   UNISWAP_MAINNET_RPC_URL: Joi.string().uri().allow('').default(''),
   UNISWAP_MAINNET_PRIVATE_KEY: Joi.string().allow('').default(''),
-
-  DEMO_TESTNET_SELLER_ACCOUNT_ID: Joi.string().allow('').default(''),
-  DEMO_TESTNET_SELLER_KEY: Joi.string().allow('').default(''),
-  DEMO_TESTNET_HUNTER_ACCOUNT_ID: Joi.string().allow('').default(''),
-  DEMO_TESTNET_HUNTER_KEY: Joi.string().allow('').default(''),
 }).unknown(true);
 
 export function validateEnvironment(

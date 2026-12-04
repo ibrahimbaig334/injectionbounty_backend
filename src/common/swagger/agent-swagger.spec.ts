@@ -43,9 +43,6 @@ function createDocument(): OpenAPIObject {
         get: { tags: ['submissions'], responses: {} },
         patch: { tags: ['submissions'], responses: {} },
       },
-      '/api/v1/demo/run': {
-        post: { tags: ['demo'], responses: {} },
-      },
       '/api/v1/stats': {
         get: { tags: ['stats'], responses: {} },
       },
@@ -57,7 +54,6 @@ function createDocument(): OpenAPIObject {
       { name: 'submissions' },
       { name: 'patches' },
       { name: 'integrations' },
-      { name: 'demo' },
       { name: 'stats' },
     ],
   };
@@ -71,7 +67,6 @@ describe('restrictSwaggerToAgentEndpoints', () => {
     expect(document.paths['/api/v1/sellers'].post).toBeDefined();
     expect(document.paths['/api/v1/sellers'].get).toBeUndefined();
     expect(document.paths['/api/v1/sellers/{id}']).toBeUndefined();
-    expect(document.paths['/api/v1/demo/run']).toBeUndefined();
     expect(document.paths['/api/v1/stats']).toBeUndefined();
   });
 

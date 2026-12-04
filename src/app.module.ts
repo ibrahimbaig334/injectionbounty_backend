@@ -24,7 +24,6 @@ import { VerdictsModule } from './modules/verdicts/verdicts.module';
 import { SandboxModule } from './modules/sandbox/sandbox.module';
 import { SubmissionsModule } from './modules/submissions/submissions.module';
 import { PatchesModule } from './modules/patches/patches.module';
-import { DemoModule } from './modules/demo/demo.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { StatsModule } from './modules/stats/stats.module';
 import { HealthModule } from './modules/health/health.module';
@@ -60,7 +59,6 @@ import { HealthModule } from './modules/health/health.module';
     SandboxModule,
     SubmissionsModule,
     PatchesModule,
-    DemoModule,
     ProfilesModule,
     StatsModule,
     HealthModule,

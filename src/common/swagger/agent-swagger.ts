@@ -2,8 +2,8 @@ import type { OpenAPIObject } from '@nestjs/swagger';
 
 /**
  * Swagger is limited to the endpoints the autonomous seller and hunter agents
- * actually call. Internal, UI, and demo routes stay available on the API but
- * are hidden from the public contract.
+ * actually call. Internal and UI routes stay available on the API but are
+ * hidden from the public contract.
  *
  * Path parameters are normalized to `{param}` so a route matches regardless of
  * the name Nest gives its parameter (for example `{id}` vs `{bountyId}`).

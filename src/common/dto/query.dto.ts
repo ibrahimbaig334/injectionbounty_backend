@@ -1,6 +1,4 @@
-import { Transform } from 'class-transformer';
 import {
-  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
@@ -76,13 +74,6 @@ export class ListLedgerQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(LedgerEntryType)
   type?: LedgerEntryType;
-}
-
-export class DemoRunQueryDto {
-  @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true')
-  @IsBoolean()
-  fresh?: boolean;
 }
 
 export class EnsLookupParamsDto {
