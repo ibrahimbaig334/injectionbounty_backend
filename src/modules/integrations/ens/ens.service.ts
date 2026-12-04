@@ -301,6 +301,13 @@ export class EnsService implements OnModuleInit {
         signer,
       );
       const parentNode = namehash(config.parentName);
+      const currentOwner = (await registry.owner(parentNode)) as string;
+      if (currentOwner.toLowerCase() !== signer.address.toLowerCase()) {
+        this.logger.warn(
+          `ENS on-chain write skipped for ${fullName}: ${signer.address} does not own ${config.parentName} (owner: ${currentOwner}).`,
+        );
+        return null;
+      }
       const labelHash = keccak256(toUtf8Bytes(label));
       const tx = await registry.setSubnodeRecord(
         parentNode,
@@ -344,12 +351,21 @@ export class EnsService implements OnModuleInit {
     if (!signer || !config.parentName || !config.resolverAddress) return null;
 
     try {
+      const registry = new Contract(
+        config.registryAddress,
+        ENS_REGISTRY_ABI,
+        signer,
+      );
+      const node = namehash(fullName);
+      const currentOwner = (await registry.owner(node)) as string;
+      if (currentOwner.toLowerCase() !== signer.address.toLowerCase()) {
+        return null;
+      }
       const resolver = new Contract(
         config.resolverAddress,
         PUBLIC_RESOLVER_ABI,
         signer,
       );
-      const node = namehash(fullName);
       let lastHash: string | null = null;
       for (const [key, value] of Object.entries(updates)) {
         const tx = await resolver.setText(node, key, value);

@@ -86,7 +86,7 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
         messages,
         temperature,
         seed,
-        max_tokens: 800,
+        max_tokens: 1500,
         tool_choice: 'auto',
         tools: input.tools.map((tool) => this.toOpenAiTool(tool)),
       };
