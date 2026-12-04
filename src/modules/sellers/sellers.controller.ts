@@ -14,7 +14,7 @@ export class SellersController {
 
   @Post()
   @ApiOperation({
-    summary: 'Register a seller agent and assign a simulated ENS name',
+    summary: 'Register a seller agent with wallet proof and issue an API key',
   })
   create(@CurrentNetwork() network: Network, @Body() dto: CreateSellerDto) {
     return this.sellersService.create(network, dto);

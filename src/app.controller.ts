@@ -5,9 +5,9 @@ import {
   API_VERSION,
   APP_NAME,
   APP_TAGLINE,
+  LIVE_NETWORK_NOTICE,
   NETWORK_HEADER,
   Network,
-  SIMULATION_DISCLAIMER,
 } from './common/constants/app.constants';
 
 @ApiTags('meta')
@@ -30,7 +30,7 @@ export class AppController {
       networkHeader: NETWORK_HEADER,
       docs: '/docs',
       apiPrefix: `/${this.configService.get<string>('app.apiPrefix')}`,
-      disclaimer: SIMULATION_DISCLAIMER,
+      disclaimer: LIVE_NETWORK_NOTICE,
     };
   }
 }

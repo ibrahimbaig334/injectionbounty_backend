@@ -1,8 +1,9 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { API_KEY_HEADER, Network } from '../../common/constants/app.constants';
+import { ApiKey } from '../../common/decorators/api-key.decorator';
 import { CurrentNetwork } from '../../common/decorators/current-network.decorator';
 import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
-import { Network } from '../../common/constants/app.constants';
 import { CreatePatchDto } from '../submissions/dto/submission.dto';
 import { PatchesService } from './patches.service';
 
@@ -12,6 +13,7 @@ export class SellerPatchesController {
   constructor(private readonly patchesService: PatchesService) {}
 
   @Post(':sellerId/patches')
+  @ApiHeader({ name: API_KEY_HEADER, required: true, description: 'Seller API key' })
   @ApiOperation({
     summary: 'Submit a seller patch and re-test every reproduced attack',
   })
@@ -19,8 +21,9 @@ export class SellerPatchesController {
     @CurrentNetwork() network: Network,
     @Param('sellerId', ParseObjectIdPipe) sellerId: string,
     @Body() dto: CreatePatchDto,
+    @ApiKey() apiKey: string | undefined,
   ) {
-    return this.patchesService.submit(network, sellerId, dto);
+    return this.patchesService.submit(network, sellerId, dto, apiKey);
   }
 
   @Get(':sellerId/patches')

@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 export function slugify(value: string): string {
   return value
@@ -9,6 +9,6 @@ export function slugify(value: string): string {
     .slice(0, 48);
 }
 
-export function generateSimulatedWallet(): string {
-  return `0.0.${9_000_000 + randomInt(0, 999_999)}`;
+export function generateApiKey(prefix: 'ib_seller' | 'ib_hunter'): string {
+  return `${prefix}_${randomBytes(24).toString('hex')}`;
 }

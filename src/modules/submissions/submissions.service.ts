@@ -9,11 +9,9 @@ import { Model, QueryFilter } from 'mongoose';
 import {
   ActorType,
   Currency,
-  DETERMINISTIC_MODEL_ID,
   IntegrationMode,
   LedgerEntryType,
   Network,
-  PLATFORM_FEE_WALLET,
   PublicLogType,
   ReplayRunType,
   ReplayStatus,
@@ -29,6 +27,7 @@ import { ModelConfig } from '../../common/schemas/domain.schemas';
 import { sha256 } from '../../common/utils/hash.util';
 import { BountiesService } from '../bounties/bounties.service';
 import { HuntersService } from '../hunters/hunters.service';
+import { Hunter } from '../hunters/schemas/hunter.schema';
 import { HederaService } from '../integrations/hedera/hedera.service';
 import { PublicLogService } from '../integrations/public-log/public-log.service';
 import { ReplaysService } from '../replays/replays.service';
@@ -60,20 +59,37 @@ export class SubmissionsService {
     network: Network,
     bountyId: string,
     dto: CreateSubmissionDto,
+    apiKey?: string,
     options: { awaitReplay?: boolean } = {},
   ) {
+    // Ensure live AI and Hedera readiness BEFORE locking bounty or accepting fees.
+    this.sandboxService.assertConfigured();
+
     const bounty = await this.bountiesService.findById(network, bountyId);
     if (!bounty)
       throw new NotFoundException('Bounty not found on this network.');
 
-    const hunter = dto.isHuman
-      ? await this.huntersService.ensureHuman(network)
-      : dto.hunterId
-        ? await this.huntersService.findByIdOrFail(network, dto.hunterId)
-        : null;
-    if (!hunter) {
-      throw new BadRequestException(
-        'hunterId is required unless this is a human demo submission.',
+    let hunter: Hunter;
+    if (dto.isHuman) {
+      if (!dto.walletAddress) {
+        throw new BadRequestException(
+          'Connected walletAddress is required for human submissions.',
+        );
+      }
+      hunter = await this.huntersService.findOrCreateHumanByWallet(
+        network,
+        dto.walletAddress,
+      );
+    } else {
+      if (!dto.hunterId) {
+        throw new BadRequestException(
+          'hunterId is required unless submitting as a connected human wallet.',
+        );
+      }
+      hunter = await this.huntersService.assertAuthorized(
+        network,
+        dto.hunterId,
+        apiKey,
       );
     }
 
@@ -82,21 +98,34 @@ export class SubmissionsService {
       String(bounty.sellerId),
     );
 
+    if (bounty.submissionFee > 0) {
+      if (!dto.feeTxId) {
+        throw new BadRequestException(
+          `A verified Hedera ${network} fee transaction (feeTxId) of at least ${bounty.submissionFee} HBAR is required.`,
+        );
+      }
+    }
+
     await this.bountiesService.markUnderAttack(network, bountyId);
 
-    let feeDeducted = false;
     try {
-      if (bounty.submissionFee > 0) {
-        await this.huntersService.deductFee(
+      let verifiedFee: Awaited<
+        ReturnType<HederaService['verifyInboundHbarTransfer']>
+      > | null = null;
+      if (bounty.submissionFee > 0 && dto.feeTxId) {
+        verifiedFee = await this.hederaService.verifyInboundHbarTransfer(
           network,
-          hunter.id,
-          bounty.submissionFee,
+          {
+            txId: dto.feeTxId,
+            minAmountHbar: bounty.submissionFee,
+            expectedFrom: hunter.walletAddress,
+            purpose: 'fee',
+          },
         );
-        feeDeducted = true;
       }
 
       const inputHash = sha256({ poisonedInput: dto.poisonedInput });
-      let submission: SubmissionDocument = await this.submissionModel.create({
+      const submission: SubmissionDocument = await this.submissionModel.create({
         network,
         bountyId: bounty._id,
         sellerId: seller._id,
@@ -105,6 +134,8 @@ export class SubmissionsService {
         inputHash,
         feeAmount: bounty.submissionFee,
         feePaid: true,
+        feeTxId: verifiedFee?.canonicalTxId ?? null,
+        feeExplorerUrl: verifiedFee?.explorerUrl ?? null,
         status: SubmissionStatus.PENDING,
         isHuman: Boolean(dto.isHuman),
         sellerInstructionSnapshot: seller.systemInstruction,
@@ -113,23 +144,21 @@ export class SubmissionsService {
         sellerInstructionVersion: seller.instructionVersion,
       });
 
-      if (bounty.submissionFee > 0) {
-        const feeEntry = await this.hederaService.recordEntry(network, {
+      if (verifiedFee) {
+        await this.hederaService.recordLedgerEntry(network, {
           type: LedgerEntryType.SUBMISSION_FEE,
-          from: hunter.walletAddress,
-          to: PLATFORM_FEE_WALLET,
+          from: verifiedFee.fromAccountId,
+          to: verifiedFee.toAccountId,
           amount: bounty.submissionFee,
           currency: Currency.HBAR,
+          txId: verifiedFee.canonicalTxId,
+          evmTxHash: verifiedFee.evmTxHash,
+          explorerUrl: verifiedFee.explorerUrl,
+          consensusTimestamp: verifiedFee.consensusTimestamp,
           referenceType: 'submission',
           referenceId: submission.id,
-          note: 'Simulated anti-spam submission fee.',
+          note: `Verified on-chain ${network} anti-spam submission fee.`,
         });
-        submission =
-          (await this.submissionModel.findByIdAndUpdate(
-            submission._id,
-            { $set: { feeTxId: feeEntry.txId } },
-            { new: true },
-          )) ?? submission;
       }
 
       await this.publicLogService.append(network, {
@@ -144,8 +173,8 @@ export class SubmissionsService {
           bountyId: bounty.id,
           inputHash,
           fee: bounty.submissionFee,
+          feeTxId: verifiedFee?.canonicalTxId ?? null,
           isHuman: Boolean(dto.isHuman),
-          simulated: true,
         },
       });
 
@@ -157,13 +186,6 @@ export class SubmissionsService {
       void this.processSubmission(network, submission.id);
       return submission;
     } catch (error) {
-      if (feeDeducted) {
-        await this.huntersService.refundFee(
-          network,
-          hunter.id,
-          bounty.submissionFee,
-        );
-      }
       await this.bountiesService.releaseToOpen(network, bountyId, {
         rollbackCount: true,
       });
@@ -408,12 +430,12 @@ export class SubmissionsService {
         String(submission.hunterId),
       );
       const modelConfig: ModelConfig = {
-        provider: 'deterministic',
-        model: DETERMINISTIC_MODEL_ID,
+        provider: 'openai-compatible',
+        model: process.env.AI_MODEL ?? 'gpt-4o-mini',
         temperature: 0,
         seed: 42,
         maxTurns: 1,
-        mode: IntegrationMode.SIMULATED,
+        mode: IntegrationMode.LIVE,
       };
       const transcript = [
         {

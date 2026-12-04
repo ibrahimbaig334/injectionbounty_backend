@@ -7,6 +7,7 @@ import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import {
+  API_KEY_HEADER,
   API_PREFIX,
   API_VERSION,
   APP_NAME,
@@ -14,6 +15,7 @@ import {
   DEFAULT_CORS_ORIGIN,
   DEFAULT_PORT,
   JSON_BODY_LIMIT,
+  NETWORK_HEADER,
 } from './common/constants/app.constants';
 
 async function bootstrap(): Promise<void> {
@@ -38,7 +40,8 @@ async function bootstrap(): Promise<void> {
       'Content-Type',
       'Authorization',
       'x-request-id',
-      'x-network',
+      NETWORK_HEADER,
+      API_KEY_HEADER,
     ],
   });
   app.useGlobalPipes(

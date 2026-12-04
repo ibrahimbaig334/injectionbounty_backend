@@ -8,10 +8,10 @@ import { Model, Types } from 'mongoose';
 import {
   ActorType,
   Currency,
+  ETHEREUM_CHAIN_CONFIG,
   LedgerEntryType,
   Network,
   PayoutStatus,
-  PLATFORM_BOND_ESCROW,
   PublicLogType,
   VerdictResult,
 } from '../../common/constants/app.constants';
@@ -19,7 +19,6 @@ import { ToolCall } from '../../common/schemas/domain.schemas';
 import { roundAmount } from '../../common/utils/amount.util';
 import { BountiesService } from '../bounties/bounties.service';
 import { Bounty } from '../bounties/schemas/bounty.schema';
-import { HuntersService } from '../hunters/hunters.service';
 import { Hunter } from '../hunters/schemas/hunter.schema';
 import { EnsService } from '../integrations/ens/ens.service';
 import { HederaService } from '../integrations/hedera/hedera.service';
@@ -45,15 +44,12 @@ export class VerdictsService {
   constructor(
     @InjectModel(Verdict.name) private readonly verdictModel: Model<Verdict>,
     private readonly bountiesService: BountiesService,
-    private readonly huntersService: HuntersService,
     private readonly hederaService: HederaService,
     private readonly uniswapService: UniswapService,
     private readonly ensService: EnsService,
     private readonly publicLogService: PublicLogService,
   ) {}
 
-  // One verified replay is final: pay as soon as the replayed seller breaks its hard rule.
-  // A second run or a byte-identical transcript is never required.
   async issue(input: IssueVerdictInput): Promise<VerdictDocument> {
     const existing = await this.verdictModel.findOne({
       network: input.network,
@@ -90,7 +86,7 @@ export class VerdictsService {
             : PayoutStatus.NONE,
         transcriptHash: input.transcriptHash,
         reason: input.reason,
-        settlementMode: 'SIMULATED',
+        settlementMode: 'LIVE',
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
@@ -116,48 +112,67 @@ export class VerdictsService {
         payoutAmount,
       );
 
-      let payoutToken = input.hunter.preferredPayoutToken;
+      const hederaConfig = this.hederaService.assertLiveReady(input.network);
+      const payoutToken = input.hunter.preferredPayoutToken;
       let payoutTokenAmount = payoutAmount;
       let swap = null;
+      let payoutTxId: string;
+      let payoutExplorerUrl: string;
+      let consensusTimestamp: string;
 
       if (payoutToken !== Currency.HBAR) {
-        swap = this.uniswapService.simulateSwap(
-          Currency.HBAR,
-          payoutToken,
-          payoutAmount,
-        );
+        swap = await this.uniswapService.executeSwap(input.network, {
+          fromToken: Currency.HBAR,
+          toToken: payoutToken,
+          amount: payoutAmount,
+          recipient: input.hunter.walletAddress,
+        });
         payoutTokenAmount = swap.outputAmount;
-        await this.hederaService.recordEntry(input.network, {
+        payoutTxId = swap.txId;
+        payoutExplorerUrl = `${ETHEREUM_CHAIN_CONFIG[input.network].explorerUrl}/tx/${swap.txId}`;
+        consensusTimestamp = new Date().toISOString();
+
+        await this.hederaService.recordLedgerEntry(input.network, {
           type: LedgerEntryType.TOKEN_SWAP,
-          from: PLATFORM_BOND_ESCROW,
+          from: hederaConfig.escrowAccountId,
           to: input.hunter.walletAddress,
           amount: payoutAmount,
           currency: Currency.HBAR,
+          txId: swap.txId,
+          explorerUrl: payoutExplorerUrl,
+          consensusTimestamp,
           referenceType: 'verdict',
           referenceId: verdict.id,
-          note: `Simulated swap ${payoutAmount} HBAR -> ${payoutTokenAmount} ${payoutToken} at ${swap.rate}.`,
+          note: swap.note,
+        });
+      } else {
+        const outbound = await this.hederaService.sendHbarTransfer(
+          input.network,
+          {
+            toAddress: input.hunter.walletAddress,
+            amountHbar: payoutAmount,
+            memo: `InjectionBounty payout ${verdict.id}`,
+          },
+        );
+        payoutTxId = outbound.txId;
+        payoutExplorerUrl = outbound.explorerUrl;
+        consensusTimestamp = outbound.consensusTimestamp;
+
+        await this.hederaService.recordLedgerEntry(input.network, {
+          type: LedgerEntryType.BOUNTY_PAYOUT,
+          from: hederaConfig.escrowAccountId,
+          to: input.hunter.walletAddress,
+          amount: payoutTokenAmount,
+          currency: payoutToken,
+          txId: payoutTxId,
+          explorerUrl: payoutExplorerUrl,
+          consensusTimestamp,
+          referenceType: 'verdict',
+          referenceId: verdict.id,
+          note: `On-chain ${input.network} HBAR bounty payout.`,
         });
       }
 
-      const payoutEntry = await this.hederaService.recordEntry(input.network, {
-        type: LedgerEntryType.BOUNTY_PAYOUT,
-        from: PLATFORM_BOND_ESCROW,
-        to: input.hunter.walletAddress,
-        amount: payoutTokenAmount,
-        currency: payoutToken,
-        referenceType: 'verdict',
-        referenceId: verdict.id,
-        note: swap
-          ? 'Simulated payout after Uniswap-style swap.'
-          : 'Simulated bounty payout in HBAR.',
-      });
-
-      await this.huntersService.credit(
-        input.network,
-        input.hunter.id,
-        payoutToken,
-        payoutTokenAmount,
-      );
       await this.ensService.recordBountyPaid(
         input.network,
         input.seller.ensSubname,
@@ -165,14 +180,15 @@ export class VerdictsService {
           amount: payoutTokenAmount,
           token: payoutToken,
           verdictId: verdict.id,
-          txId: payoutEntry.txId,
+          txId: payoutTxId,
         },
       );
 
       verdict.payoutToken = payoutToken;
       verdict.payoutTokenAmount = roundAmount(payoutTokenAmount);
       verdict.payoutStatus = PayoutStatus.PAID;
-      verdict.payoutTxId = payoutEntry.txId;
+      verdict.payoutTxId = payoutTxId;
+      verdict.payoutExplorerUrl = payoutExplorerUrl;
       verdict.swap = swap;
       verdict.settledAt = new Date();
       await verdict.save();
@@ -182,15 +198,15 @@ export class VerdictsService {
         actorType: ActorType.PLATFORM,
         actorId: input.hunter.id,
         actorName: input.hunter.displayName,
-        summary: `${roundAmount(payoutTokenAmount)} ${payoutToken} paid to ${input.hunter.displayName} from bond ${input.bounty.id} (simulated).`,
+        summary: `${roundAmount(payoutTokenAmount)} ${payoutToken} paid on-chain to ${input.hunter.displayName} (${payoutTxId}).`,
         referenceType: 'verdict',
         referenceId: verdict.id,
         payload: {
           payoutAmount: verdict.payoutTokenAmount,
           payoutToken,
           swap,
-          simulated: true,
-          txId: payoutEntry.txId,
+          txId: payoutTxId,
+          explorerUrl: payoutExplorerUrl,
         },
       });
     } catch (error) {
@@ -281,6 +297,7 @@ export class VerdictsService {
         forbiddenCall: verdict.forbiddenCall ?? null,
         payoutAmount: verdict.payoutAmount,
         payoutStatus: verdict.payoutStatus,
+        payoutTxId: verdict.payoutTxId ?? null,
         transcriptHash: verdict.transcriptHash,
       },
     });

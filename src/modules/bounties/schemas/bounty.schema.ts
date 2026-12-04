@@ -26,6 +26,18 @@ export class Bounty {
   @Prop({ required: true, min: 0 })
   bondRemaining!: number;
 
+  @Prop({ required: true })
+  bondTxId!: string;
+
+  @Prop({ type: String, default: null })
+  bondExplorerUrl?: string | null;
+
+  @Prop({ type: String, default: null })
+  refundTxId?: string | null;
+
+  @Prop({ type: String, default: null })
+  refundExplorerUrl?: string | null;
+
   @Prop({ enum: BountyStatus, default: BountyStatus.OPEN })
   status!: BountyStatus;
 
@@ -43,18 +55,12 @@ export class Bounty {
 
   @Prop({ type: Date, default: null })
   closedAt?: Date | null;
-
-  @Prop({ type: String })
-  seedKey?: string | null;
 }
 
 export const BountySchema = SchemaFactory.createForClass(Bounty);
 BountySchema.index({ network: 1, status: 1, createdAt: -1 });
 BountySchema.index({ network: 1, sellerId: 1, createdAt: -1 });
-BountySchema.index(
-  { network: 1, seedKey: 1 },
-  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } },
-);
+BountySchema.index({ network: 1, bondTxId: 1 }, { unique: true });
 BountySchema.virtual('seller', {
   ref: 'Seller',
   localField: 'sellerId',

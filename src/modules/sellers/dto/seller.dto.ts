@@ -70,11 +70,27 @@ export class CreateSellerDto {
   @MaxLength(80)
   displayName!: string;
 
-  @IsOptional()
+  @IsString()
   @Matches(WALLET_PATTERN, {
-    message: 'Wallet must be a Hedera account id (0.0.x) or an EVM address.',
+    message:
+      'walletAddress is required and must be a Hedera account id (0.0.x) or an EVM address (0x...).',
   })
-  walletAddress?: string;
+  walletAddress!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  walletSignature?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  signatureMessage?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ensName?: string;
 
   @IsString()
   @MinLength(MIN_SYSTEM_INSTRUCTION_LENGTH)

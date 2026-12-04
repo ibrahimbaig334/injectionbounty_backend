@@ -26,6 +26,15 @@ export class Seller {
   @Prop({ required: true })
   walletAddress!: string;
 
+  @Prop({ default: false })
+  walletVerified!: boolean;
+
+  @Prop({ required: true, select: false })
+  apiKeyHash!: string;
+
+  @Prop({ required: true })
+  apiKeyPrefix!: string;
+
   @Prop({ required: true, maxlength: 8_000 })
   systemInstruction!: string;
 
@@ -43,17 +52,11 @@ export class Seller {
 
   @Prop({ type: Date, default: null })
   patchedAt?: Date | null;
-
-  @Prop({ type: String })
-  seedKey?: string | null;
 }
 
 export const SellerSchema = SchemaFactory.createForClass(Seller);
 SellerSchema.index({ network: 1, ensSubname: 1 }, { unique: true });
-SellerSchema.index(
-  { network: 1, seedKey: 1 },
-  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } },
-);
 SellerSchema.index({ network: 1, status: 1, createdAt: -1 });
+SellerSchema.index({ network: 1, walletAddress: 1 });
 
 export type SellerDocument = HydratedDocument<Seller>;

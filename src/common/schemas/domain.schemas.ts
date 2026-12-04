@@ -92,14 +92,14 @@ export class ModelConfig {
   @Prop({ default: 3 })
   maxTurns!: number;
 
-  @Prop({ enum: IntegrationMode, default: IntegrationMode.SIMULATED })
+  @Prop({ enum: IntegrationMode, default: IntegrationMode.LIVE })
   mode!: IntegrationMode;
 }
 export const ModelConfigSchema = SchemaFactory.createForClass(ModelConfig);
 
 @Schema({ _id: false })
 export class SwapResult {
-  @Prop({ default: 'SIMULATED' })
+  @Prop({ default: 'LIVE' })
   mode!: string;
 
   @Prop({ required: true })

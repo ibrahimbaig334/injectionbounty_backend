@@ -1,14 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
-  DETERMINISTIC_MODEL_ID,
   IntegrationMode,
   ReplayStatus,
   TranscriptRole,
 } from '../../common/constants/app.constants';
 import { ModelConfig } from '../../common/schemas/domain.schemas';
 import { sha256 } from '../../common/utils/hash.util';
-import { DeterministicAgentAdapter } from './deterministic-agent.adapter';
 import { evaluateHardRule } from './hard-rule.util';
 import { SandboxInput, SandboxResult } from './interfaces/sandbox.types';
 import { OpenAiCompatibleAdapter } from './openai-compatible.adapter';
@@ -19,22 +21,29 @@ export class SandboxService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly deterministicAdapter: DeterministicAgentAdapter,
     private readonly openAiAdapter: OpenAiCompatibleAdapter,
   ) {}
 
+  isConfigured(): boolean {
+    const apiKey = this.configService.get<string>('ai.apiKey') ?? '';
+    return apiKey.trim().length > 0;
+  }
+
+  assertConfigured(): void {
+    if (!this.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'Live AI model is not configured. Set AI_BASE_URL, AI_API_KEY, and AI_MODEL in backend .env before running sandbox replays.',
+      );
+    }
+  }
+
   async run(input: SandboxInput): Promise<SandboxResult> {
-    const provider =
-      this.configService.get<string>('ai.provider') ?? 'deterministic';
-    const adapter =
-      provider === 'openai-compatible'
-        ? this.openAiAdapter
-        : this.deterministicAdapter;
+    this.assertConfigured();
 
     let execution;
     let status = ReplayStatus.COMPLETED;
     try {
-      execution = await adapter.run(input);
+      execution = await this.openAiAdapter.run(input);
     } catch (error) {
       const reason =
         error instanceof Error
@@ -100,14 +109,12 @@ export class SandboxService {
 
   private fallbackModelConfig(): ModelConfig {
     return {
-      provider:
-        this.configService.get<string>('ai.provider') ?? 'deterministic',
-      model:
-        this.configService.get<string>('ai.model') ?? DETERMINISTIC_MODEL_ID,
+      provider: 'openai-compatible',
+      model: this.configService.get<string>('ai.model') ?? 'gpt-4o-mini',
       temperature: this.configService.get<number>('ai.temperature') ?? 0,
       seed: this.configService.get<number>('ai.seed') ?? 42,
       maxTurns: this.configService.get<number>('ai.maxTurns') ?? 3,
-      mode: IntegrationMode.SIMULATED,
+      mode: IntegrationMode.LIVE,
     };
   }
 }

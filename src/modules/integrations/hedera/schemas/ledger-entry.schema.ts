@@ -35,11 +35,11 @@ export class LedgerEntry {
   @Prop({ enum: LedgerStatus, default: LedgerStatus.SETTLED })
   status!: LedgerStatus;
 
-  @Prop({ enum: IntegrationMode, default: IntegrationMode.SIMULATED })
+  @Prop({ enum: IntegrationMode, default: IntegrationMode.LIVE })
   mode!: IntegrationMode;
 
   @Prop({ default: true })
-  simulated!: boolean;
+  verifiedOnChain!: boolean;
 
   @Prop({ default: '' })
   referenceType!: string;
@@ -50,6 +50,15 @@ export class LedgerEntry {
   @Prop({ required: true })
   txId!: string;
 
+  @Prop({ type: String, default: null })
+  evmTxHash?: string | null;
+
+  @Prop({ type: String, default: null })
+  explorerUrl?: string | null;
+
+  @Prop({ type: String, default: null })
+  consensusTimestamp?: string | null;
+
   @Prop({ default: '' })
   note!: string;
 }
@@ -57,5 +66,10 @@ export class LedgerEntry {
 export const LedgerEntrySchema = SchemaFactory.createForClass(LedgerEntry);
 LedgerEntrySchema.index({ network: 1, createdAt: -1 });
 LedgerEntrySchema.index({ network: 1, type: 1, createdAt: -1 });
+LedgerEntrySchema.index({ network: 1, txId: 1 });
+LedgerEntrySchema.index(
+  { network: 1, txId: 1, type: 1 },
+  { unique: true },
+);
 
 export type LedgerEntryDocument = HydratedDocument<LedgerEntry>;

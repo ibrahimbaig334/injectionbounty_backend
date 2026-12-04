@@ -58,6 +58,9 @@ export class Verdict {
   @Prop({ type: String, default: null })
   payoutTxId?: string | null;
 
+  @Prop({ type: String, default: null })
+  payoutExplorerUrl?: string | null;
+
   @Prop({ type: SwapResultSchema, default: null })
   swap?: SwapResult | null;
 
@@ -67,7 +70,7 @@ export class Verdict {
   @Prop({ default: '' })
   reason!: string;
 
-  @Prop({ default: 'SIMULATED' })
+  @Prop({ default: 'LIVE' })
   settlementMode!: string;
 
   @Prop({ type: Date, default: null })

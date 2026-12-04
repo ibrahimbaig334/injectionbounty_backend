@@ -49,11 +49,14 @@ export class PublicLogEntry {
   @Prop({ required: true })
   previousHash!: string;
 
-  @Prop({ enum: HederaLogStatus, default: HederaLogStatus.SIMULATED })
+  @Prop({ enum: HederaLogStatus, default: HederaLogStatus.UNCONFIGURED })
   hederaStatus!: HederaLogStatus;
 
   @Prop({ type: String, default: null })
   hederaTransactionId?: string | null;
+
+  @Prop({ type: String, default: null })
+  hederaExplorerUrl?: string | null;
 
   @Prop({ type: String, default: null })
   consensusTimestamp?: string | null;

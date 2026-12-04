@@ -27,7 +27,6 @@ import { PatchesModule } from './modules/patches/patches.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { StatsModule } from './modules/stats/stats.module';
-import { SeedModule } from './modules/seed/seed.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -64,7 +63,6 @@ import { HealthModule } from './modules/health/health.module';
     DemoModule,
     ProfilesModule,
     StatsModule,
-    SeedModule,
     HealthModule,
   ],
   controllers: [AppController],

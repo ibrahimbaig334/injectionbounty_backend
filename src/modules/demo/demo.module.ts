@@ -5,6 +5,7 @@ import { HuntersModule } from '../hunters/hunters.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { PatchesModule } from '../patches/patches.module';
 import { ReplaysModule } from '../replays/replays.module';
+import { SandboxModule } from '../sandbox/sandbox.module';
 import { SellersModule } from '../sellers/sellers.module';
 import { SubmissionsModule } from '../submissions/submissions.module';
 import { VerdictsModule } from '../verdicts/verdicts.module';
@@ -20,6 +21,7 @@ import { DemoRun, DemoRunSchema } from './schemas/demo-run.schema';
     SubmissionsModule,
     PatchesModule,
     ReplaysModule,
+    SandboxModule,
     VerdictsModule,
     IntegrationsModule,
     MongooseModule.forFeature([{ name: DemoRun.name, schema: DemoRunSchema }]),

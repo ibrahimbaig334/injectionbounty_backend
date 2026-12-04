@@ -14,7 +14,6 @@ import {
   DEFAULT_SUBMISSION_FEE,
   LedgerEntryType,
   Network,
-  PLATFORM_BOND_ESCROW,
   PublicLogType,
 } from '../../common/constants/app.constants';
 import {
@@ -28,13 +27,6 @@ import { SellersService } from '../sellers/sellers.service';
 import { CreateBountyDto, WithdrawBountyDto } from './dto/bounty.dto';
 import { Bounty } from './schemas/bounty.schema';
 
-export interface SeedBountyInput {
-  seedKey: string;
-  bondAmount: number;
-  bountyAmount: number;
-  submissionFee: number;
-}
-
 @Injectable()
 export class BountiesService {
   constructor(
@@ -47,12 +39,14 @@ export class BountiesService {
   async create(
     network: Network,
     dto: CreateBountyDto,
-    seedKey?: string,
+    apiKey: string | undefined,
   ): Promise<Bounty> {
-    const seller = await this.sellersService.findByIdOrFail(
+    const seller = await this.sellersService.assertAuthorized(
       network,
       dto.sellerId,
+      apiKey,
     );
+
     const bondAmount = roundAmount(dto.bondAmount);
     const bountyAmount = roundAmount(
       dto.bountyAmount ?? bondAmount * DEFAULT_BOUNTY_RATIO,
@@ -72,6 +66,16 @@ export class BountiesService {
       );
     }
 
+    const verified = await this.hederaService.verifyInboundHbarTransfer(
+      network,
+      {
+        txId: dto.bondTxId,
+        minAmountHbar: bondAmount,
+        expectedFrom: seller.walletAddress,
+        purpose: 'bond',
+      },
+    );
+
     const bounty = await this.bountyModel.create({
       network,
       sellerId: seller._id,
@@ -79,22 +83,27 @@ export class BountiesService {
       bountyAmount,
       submissionFee,
       bondRemaining: bondAmount,
+      bondTxId: verified.canonicalTxId,
+      bondExplorerUrl: verified.explorerUrl,
       status: BountyStatus.OPEN,
       patched: false,
       submissionCount: 0,
-      ...(seedKey ? { seedKey } : {}),
     });
 
     try {
-      await this.hederaService.recordEntry(network, {
+      await this.hederaService.recordLedgerEntry(network, {
         type: LedgerEntryType.BOND_DEPOSIT,
-        from: seller.walletAddress,
-        to: PLATFORM_BOND_ESCROW,
+        from: verified.fromAccountId,
+        to: verified.toAccountId,
         amount: bondAmount,
         currency: Currency.HBAR,
+        txId: verified.canonicalTxId,
+        evmTxHash: verified.evmTxHash,
+        explorerUrl: verified.explorerUrl,
+        consensusTimestamp: verified.consensusTimestamp,
         referenceType: 'bounty',
         referenceId: bounty.id,
-        note: 'Simulated bond deposit locked in escrow.',
+        note: `Verified on-chain ${network} bond deposit (${verified.amountHbar} HBAR received).`,
       });
 
       await this.publicLogService.append(network, {
@@ -102,15 +111,16 @@ export class BountiesService {
         actorType: ActorType.SELLER,
         actorId: seller.id,
         actorName: seller.displayName,
-        summary: `${seller.displayName} opened a ${bondAmount} HBAR bond bounty for "${seller.hardRule.condition}".`,
+        summary: `${seller.displayName} locked ${bondAmount} HBAR on ${network} (tx ${verified.canonicalTxId}).`,
         referenceType: 'bounty',
         referenceId: bounty.id,
         payload: {
           bondAmount,
           bountyAmount,
           submissionFee,
+          bondTxId: verified.canonicalTxId,
+          explorerUrl: verified.explorerUrl,
           hardRule: seller.hardRule,
-          simulated: true,
         },
       });
     } catch (error) {
@@ -119,28 +129,6 @@ export class BountiesService {
     }
 
     return bounty;
-  }
-
-  async ensureSeed(
-    network: Network,
-    sellerId: string,
-    seed: SeedBountyInput,
-  ): Promise<Bounty> {
-    const existing = await this.bountyModel.findOne({
-      network,
-      seedKey: seed.seedKey,
-    });
-    if (existing) return existing;
-    return this.create(
-      network,
-      {
-        sellerId,
-        bondAmount: seed.bondAmount,
-        bountyAmount: seed.bountyAmount,
-        submissionFee: seed.submissionFee,
-      },
-      seed.seedKey,
-    );
   }
 
   async findAll(
@@ -182,13 +170,6 @@ export class BountiesService {
 
   async findById(network: Network, id: string): Promise<Bounty | null> {
     return this.bountyModel.findOne({ _id: id, network });
-  }
-
-  async findBySeedKey(
-    network: Network,
-    seedKey: string,
-  ): Promise<Bounty | null> {
-    return this.bountyModel.findOne({ network, seedKey });
   }
 
   async markUnderAttack(network: Network, bountyId: string): Promise<Bounty> {
@@ -270,7 +251,13 @@ export class BountiesService {
     network: Network,
     bountyId: string,
     dto: WithdrawBountyDto,
+    apiKey: string | undefined,
   ): Promise<Bounty> {
+    const seller = await this.sellersService.assertAuthorized(
+      network,
+      dto.sellerId,
+      apiKey,
+    );
     const bounty = await this.findById(network, bountyId);
     if (!bounty)
       throw new NotFoundException('Bounty not found on this network.');
@@ -286,10 +273,6 @@ export class BountiesService {
       throw new BadRequestException('There is no remaining bond to withdraw.');
     }
 
-    const seller = await this.sellersService.findByIdOrFail(
-      network,
-      dto.sellerId,
-    );
     const refund = bounty.bondRemaining;
     const closed = await this.bountyModel.findOneAndUpdate(
       { _id: bountyId, network, status: bounty.status },
@@ -306,17 +289,45 @@ export class BountiesService {
       throw new ConflictException('Bounty state changed; please retry.');
 
     if (refund > 0) {
-      await this.hederaService.recordEntry(network, {
-        type: LedgerEntryType.BOND_REFUND,
-        from: PLATFORM_BOND_ESCROW,
-        to: seller.walletAddress,
-        amount: refund,
-        currency: Currency.HBAR,
-        referenceType: 'bounty',
-        referenceId: bounty.id,
-        note: 'Simulated refund of remaining bond.',
-      });
+      try {
+        const hederaConfig = this.hederaService.assertLiveReady(network);
+        const outbound = await this.hederaService.sendHbarTransfer(network, {
+          toAddress: seller.walletAddress,
+          amountHbar: refund,
+          memo: `InjectionBounty refund ${bounty.id}`,
+        });
+        closed.refundTxId = outbound.txId;
+        closed.refundExplorerUrl = outbound.explorerUrl;
+        await closed.save();
+
+        await this.hederaService.recordLedgerEntry(network, {
+          type: LedgerEntryType.BOND_REFUND,
+          from: hederaConfig.escrowAccountId,
+          to: seller.walletAddress,
+          amount: refund,
+          currency: Currency.HBAR,
+          txId: outbound.txId,
+          explorerUrl: outbound.explorerUrl,
+          consensusTimestamp: outbound.consensusTimestamp,
+          referenceType: 'bounty',
+          referenceId: bounty.id,
+          note: `On-chain ${network} bond refund.`,
+        });
+      } catch (error) {
+        await this.bountyModel.updateOne(
+          { _id: bountyId, network },
+          {
+            $set: {
+              status: bounty.status,
+              bondRemaining: refund,
+              closedAt: null,
+            },
+          },
+        );
+        throw error;
+      }
     }
+
     await this.publicLogService.append(network, {
       type: PublicLogType.BOUNTY_CLOSED,
       actorType: ActorType.SELLER,
@@ -324,11 +335,15 @@ export class BountiesService {
       actorName: seller.displayName,
       summary:
         refund > 0
-          ? `${seller.displayName} closed bounty ${bounty.id} and withdrew ${refund} HBAR (simulated).`
+          ? `${seller.displayName} closed bounty ${bounty.id} and withdrew ${refund} HBAR on ${network}.`
           : `${seller.displayName} closed patched bounty ${bounty.id}.`,
       referenceType: 'bounty',
       referenceId: bounty.id,
-      payload: { refund, simulated: true },
+      payload: {
+        refund,
+        refundTxId: closed.refundTxId ?? null,
+        explorerUrl: closed.refundExplorerUrl ?? null,
+      },
     });
     return closed;
   }

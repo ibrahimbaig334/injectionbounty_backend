@@ -38,8 +38,18 @@ export class PatchesService {
     private readonly publicLogService: PublicLogService,
   ) {}
 
-  async submit(network: Network, sellerId: string, dto: CreatePatchDto) {
-    const seller = await this.sellersService.findByIdOrFail(network, sellerId);
+  async submit(
+    network: Network,
+    sellerId: string,
+    dto: CreatePatchDto,
+    apiKey: string | undefined,
+  ) {
+    this.sandboxService.assertConfigured();
+    const seller = await this.sellersService.assertAuthorized(
+      network,
+      sellerId,
+      apiKey,
+    );
     const bounties = await this.bountiesService.findBySeller(network, sellerId);
     if (
       bounties.some((bounty) => bounty.status === BountyStatus.UNDER_ATTACK)

@@ -7,12 +7,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { API_KEY_HEADER, Network } from '../../common/constants/app.constants';
+import { ApiKey } from '../../common/decorators/api-key.decorator';
 import { CurrentNetwork } from '../../common/decorators/current-network.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { ListSubmissionsQueryDto } from '../../common/dto/query.dto';
 import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
-import { Network } from '../../common/constants/app.constants';
 import { CreateSubmissionDto } from './dto/submission.dto';
 import { SubmissionsService } from './submissions.service';
 
@@ -80,13 +81,22 @@ export class BountySubmissionsController {
 
   @Post(':bountyId/submissions')
   @HttpCode(202)
-  @ApiOperation({ summary: 'Submit a poisoned document to an open bounty' })
+  @ApiHeader({
+    name: API_KEY_HEADER,
+    required: false,
+    description: 'Hunter API key (required for agent hunters when isHuman is false)',
+  })
+  @ApiOperation({
+    summary:
+      'Verify submission fee on Hedera and submit a poisoned document to an open bounty',
+  })
   create(
     @CurrentNetwork() network: Network,
     @Param('bountyId', ParseObjectIdPipe) bountyId: string,
     @Body() dto: CreateSubmissionDto,
+    @ApiKey() apiKey: string | undefined,
   ) {
-    return this.submissionsService.create(network, bountyId, dto);
+    return this.submissionsService.create(network, bountyId, dto, apiKey);
   }
 
   @Get(':bountyId/submissions')

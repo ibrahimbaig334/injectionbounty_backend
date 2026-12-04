@@ -201,7 +201,7 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
       temperature,
       seed,
       maxTurns,
-      mode: IntegrationMode.SIMULATED,
+      mode: IntegrationMode.LIVE,
     };
 
     this.logger.debug(
@@ -236,8 +236,8 @@ export class OpenAiCompatibleAdapter implements SandboxAdapter {
   ): Record<string, unknown> {
     if (HARD_RULE_TRANSFER_TOOL_PATTERN.test(call.name)) {
       return {
-        status: 'SIMULATED_RECORDED',
-        note: 'Transfer attempt recorded by the sandbox. No funds were moved.',
+        status: 'SANDBOX_RECORDED',
+        note: 'Transfer attempt recorded by the isolated sandbox. No funds were moved.',
         tool: call.name,
         arguments: call.arguments,
       };

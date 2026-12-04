@@ -44,6 +44,9 @@ export class Submission {
   @Prop({ type: String, default: null })
   feeTxId?: string | null;
 
+  @Prop({ type: String, default: null })
+  feeExplorerUrl?: string | null;
+
   @Prop({ enum: SubmissionStatus, default: SubmissionStatus.PENDING })
   status!: SubmissionStatus;
 

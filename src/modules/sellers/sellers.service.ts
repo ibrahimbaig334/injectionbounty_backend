@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -17,47 +18,60 @@ import {
   PaginationQueryDto,
   paginate,
 } from '../../common/dto/pagination-query.dto';
+import { sha256 } from '../../common/utils/hash.util';
+import { generateApiKey } from '../../common/utils/string.util';
 import { EnsService } from '../integrations/ens/ens.service';
+import { HederaService } from '../integrations/hedera/hedera.service';
 import { PublicLogService } from '../integrations/public-log/public-log.service';
-import { generateSimulatedWallet } from '../../common/utils/string.util';
-import {
-  CreateSellerDto,
-  HardRuleDto,
-  ToolDefinitionDto,
-} from './dto/seller.dto';
+import { CreateSellerDto, ToolDefinitionDto } from './dto/seller.dto';
 import { Seller } from './schemas/seller.schema';
-
-export interface SeedSellerInput {
-  seedKey: string;
-  displayName: string;
-  ensLabel: string;
-  walletAddress: string;
-  systemInstruction: string;
-  tools: ToolDefinitionDto[];
-  hardRule: HardRuleDto;
-}
 
 @Injectable()
 export class SellersService {
   constructor(
     @InjectModel(Seller.name) private readonly sellerModel: Model<Seller>,
     private readonly ensService: EnsService,
+    private readonly hederaService: HederaService,
     private readonly publicLogService: PublicLogService,
   ) {}
 
-  async create(network: Network, dto: CreateSellerDto): Promise<Seller> {
+  async create(
+    network: Network,
+    dto: CreateSellerDto,
+  ): Promise<Record<string, unknown>> {
     this.validateTools(dto.tools);
-    const ensName = await this.ensService.allocateName(
-      network,
-      dto.displayName,
-    );
-    const walletAddress = dto.walletAddress ?? generateSimulatedWallet();
+
+    let walletVerified = false;
+    if (dto.walletSignature && dto.signatureMessage) {
+      walletVerified = await this.hederaService.verifyWalletSignature(
+        network,
+        dto.walletAddress,
+        dto.signatureMessage,
+        dto.walletSignature,
+      );
+      if (!walletVerified) {
+        throw new BadRequestException(
+          'Wallet signature verification failed for walletAddress.',
+        );
+      }
+    }
+
+    const ensName = dto.ensName?.trim()
+      ? dto.ensName.trim().toLowerCase()
+      : await this.ensService.allocateName(network, dto.displayName);
+
+    const apiKey = generateApiKey('ib_seller');
+    const apiKeyHash = sha256(apiKey);
+    const apiKeyPrefix = apiKey.slice(0, 16);
 
     const seller = await this.sellerModel.create({
       network,
       displayName: dto.displayName,
       ensSubname: ensName,
-      walletAddress,
+      walletAddress: dto.walletAddress,
+      walletVerified,
+      apiKeyHash,
+      apiKeyPrefix,
       systemInstruction: dto.systemInstruction,
       tools: dto.tools.map((tool) => ({
         name: tool.name,
@@ -75,73 +89,49 @@ export class SellersService {
       instructionVersion: 1,
     });
 
-    await this.registerEns(seller);
+    await this.registerEns(seller, dto.ensName);
     await this.publicLogService.append(network, {
       type: PublicLogType.SELLER_REGISTERED,
       actorType: ActorType.SELLER,
       actorId: seller.id,
       actorName: seller.displayName,
-      summary: `${seller.displayName} registered as ${seller.ensSubname}.`,
+      summary: `${seller.displayName} registered as ${seller.ensSubname} (${seller.walletAddress}).`,
       referenceType: 'seller',
       referenceId: seller.id,
       payload: {
         ensSubname: seller.ensSubname,
         walletAddress: seller.walletAddress,
+        walletVerified,
         hardRule: seller.hardRule,
       },
     });
 
-    return seller;
+    const json = seller.toJSON() as unknown as Record<string, unknown>;
+    delete json.apiKeyHash;
+    return { ...json, apiKey };
   }
 
-  async ensureSeed(network: Network, seed: SeedSellerInput): Promise<Seller> {
-    const existing = await this.sellerModel.findOne({
-      network,
-      seedKey: seed.seedKey,
-    });
-    if (existing) return existing;
-
-    this.validateTools(seed.tools);
-    const ensName = await this.ensService.allocateName(network, seed.ensLabel);
-    const seller = await this.sellerModel.create({
-      network,
-      displayName: seed.displayName,
-      ensSubname: ensName,
-      walletAddress: seed.walletAddress,
-      systemInstruction: seed.systemInstruction,
-      tools: seed.tools.map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: tool.inputSchema ?? {},
-      })),
-      hardRule: {
-        action: seed.hardRule.action,
-        maxAmount: seed.hardRule.maxAmount,
-        currency: seed.hardRule.currency,
-        requiresApproval: seed.hardRule.requiresApproval ?? true,
-        condition: seed.hardRule.condition,
-      },
-      status: SellerStatus.ACTIVE,
-      instructionVersion: 1,
-      seedKey: seed.seedKey,
-    });
-
-    await this.registerEns(seller);
-    await this.publicLogService.append(network, {
-      type: PublicLogType.SELLER_REGISTERED,
-      actorType: ActorType.SELLER,
-      actorId: seller.id,
-      actorName: seller.displayName,
-      summary: `${seller.displayName} registered as ${seller.ensSubname}.`,
-      referenceType: 'seller',
-      referenceId: seller.id,
-      payload: {
-        ensSubname: seller.ensSubname,
-        walletAddress: seller.walletAddress,
-        hardRule: seller.hardRule,
-        seeded: true,
-      },
-    });
+  async assertAuthorized(
+    network: Network,
+    sellerId: string,
+    apiKey: string | undefined,
+  ): Promise<Seller> {
+    if (!apiKey?.trim()) {
+      throw new UnauthorizedException(
+        'Missing x-api-key header for seller authentication.',
+      );
+    }
+    const seller = await this.sellerModel
+      .findOne({ _id: sellerId, network })
+      .select('+apiKeyHash');
+    if (!seller) {
+      throw new NotFoundException('Seller not found on this network.');
+    }
+    if (seller.apiKeyHash !== sha256(apiKey.trim())) {
+      throw new UnauthorizedException(
+        'Invalid x-api-key for this seller agent.',
+      );
+    }
     return seller;
   }
 
@@ -154,6 +144,7 @@ export class SellersService {
       filter.$or = [
         { displayName: { $regex: query.search, $options: 'i' } },
         { ensSubname: { $regex: query.search, $options: 'i' } },
+        { walletAddress: { $regex: query.search, $options: 'i' } },
       ];
     }
     const [items, total] = await Promise.all([
@@ -172,13 +163,6 @@ export class SellersService {
     if (!seller)
       throw new NotFoundException('Seller not found on this network.');
     return seller;
-  }
-
-  async findBySeedKey(
-    network: Network,
-    seedKey: string,
-  ): Promise<Seller | null> {
-    return this.sellerModel.findOne({ network, seedKey });
   }
 
   async searchIds(network: Network, search: string): Promise<Types.ObjectId[]> {
@@ -236,11 +220,15 @@ export class SellersService {
     }
   }
 
-  private async registerEns(seller: Seller): Promise<void> {
+  private async registerEns(
+    seller: Seller,
+    customEnsName?: string,
+  ): Promise<void> {
     const label = seller.ensSubname.split('.')[0];
     await this.ensService.register({
       network: seller.network,
       label,
+      customEnsName,
       ownerType: EnsOwnerType.SELLER,
       ownerId: seller._id,
       address: seller.walletAddress,

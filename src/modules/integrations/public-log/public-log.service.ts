@@ -85,8 +85,9 @@ export class PublicLogService {
         payload: input.payload ?? {},
         hash,
         previousHash,
-        hederaStatus: hedera.status ?? HederaLogStatus.SIMULATED,
+        hederaStatus: hedera.status ?? HederaLogStatus.UNCONFIGURED,
         hederaTransactionId: hedera.transactionId,
+        hederaExplorerUrl: hedera.explorerUrl,
         consensusTimestamp: hedera.consensusTimestamp,
       });
     } catch (error) {
@@ -125,8 +126,9 @@ export class PublicLogService {
           payload: input.payload ?? {},
           hash: retryHash,
           previousHash: retryPreviousHash,
-          hederaStatus: hedera.status ?? HederaLogStatus.SIMULATED,
+          hederaStatus: hedera.status ?? HederaLogStatus.UNCONFIGURED,
           hederaTransactionId: hedera.transactionId,
+          hederaExplorerUrl: hedera.explorerUrl,
           consensusTimestamp: hedera.consensusTimestamp,
         });
       }

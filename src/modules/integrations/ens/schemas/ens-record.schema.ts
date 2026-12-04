@@ -50,7 +50,7 @@ export class EnsRecord {
   @Prop({ type: [EnsHistoryEntrySchema], default: [] })
   history!: EnsHistoryEntry[];
 
-  @Prop({ enum: IntegrationMode, default: IntegrationMode.SIMULATED })
+  @Prop({ enum: IntegrationMode, default: IntegrationMode.UNCONFIGURED })
   mode!: IntegrationMode;
 }
 

@@ -14,7 +14,7 @@ export class DemoController {
   @ApiOperation({
     summary: 'Run the seeded seller-vs-hunter demo on a network',
     description:
-      'Runs the unpatched attack, settles the simulated payout, applies a patch and re-tests the old attack.',
+      'Runs the unpatched attack, settles the on-chain Testnet payout, applies a patch and re-tests the old attack.',
   })
   run(@CurrentNetwork() network: Network, @Query() query: DemoRunQueryDto) {
     return this.demoService.run(network, query.fresh ?? false);

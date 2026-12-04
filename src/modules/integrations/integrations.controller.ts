@@ -1,16 +1,16 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  IntegrationMode,
+  LIVE_NETWORK_NOTICE,
+  Network,
+} from '../../common/constants/app.constants';
 import { CurrentNetwork } from '../../common/decorators/current-network.decorator';
 import {
   ListLedgerQueryDto,
   ListPublicLogQueryDto,
 } from '../../common/dto/query.dto';
-import {
-  DETERMINISTIC_MODEL_ID,
-  Network,
-  SIMULATION_DISCLAIMER,
-} from '../../common/constants/app.constants';
 import { EnsService } from './ens/ens.service';
 import { HederaService } from './hedera/hedera.service';
 import { PublicLogService } from './public-log/public-log.service';
@@ -27,39 +27,38 @@ export class IntegrationsController {
   ) {}
 
   @Get('status')
-  @ApiOperation({ summary: 'Get network and integration status' })
+  @ApiOperation({ summary: 'Get live network and integration readiness' })
   getStatus(@CurrentNetwork() network: Network) {
-    const provider =
-      this.configService.get<string>('ai.provider') ?? 'deterministic';
+    const apiKey = this.configService.get<string>('ai.apiKey') ?? '';
+    const model = this.configService.get<string>('ai.model') ?? '';
+    const baseUrl = this.configService.get<string>('ai.baseUrl') ?? '';
+    const aiConfigured = Boolean(apiKey.trim());
+
     return {
       network,
       hedera: this.hederaService.getStatus(network),
-      ens: {
-        mode: 'SIMULATED',
-        parentName: this.ensService.getParentName(network),
-        note: 'ENS records are stored in a network-scoped simulated registry.',
-      },
-      uniswap: this.uniswapService.getStatus(),
+      ens: this.ensService.getStatus(network),
+      uniswap: this.uniswapService.getStatus(network),
       ai: {
-        provider,
-        // Report the model that actually runs, not the configured fallback.
-        model:
-          provider === 'openai-compatible'
-            ? (this.configService.get<string>('ai.model') ??
-              DETERMINISTIC_MODEL_ID)
-            : DETERMINISTIC_MODEL_ID,
+        mode: aiConfigured
+          ? IntegrationMode.LIVE
+          : IntegrationMode.UNCONFIGURED,
+        provider: 'openai-compatible',
+        baseUrl,
+        model,
+        configured: aiConfigured,
         deterministicSettings: {
           temperature: this.configService.get<number>('ai.temperature'),
           seed: this.configService.get<number>('ai.seed'),
         },
       },
-      disclaimer: SIMULATION_DISCLAIMER,
+      disclaimer: LIVE_NETWORK_NOTICE,
     };
   }
 
   @Get('ledger')
   @ApiOperation({
-    summary: 'List simulated settlement ledger entries for a network',
+    summary: 'List verified on-chain settlement ledger entries for a network',
   })
   listLedger(
     @CurrentNetwork() network: Network,
@@ -90,7 +89,7 @@ export class EnsController {
   constructor(private readonly ensService: EnsService) {}
 
   @Get(':name')
-  @ApiOperation({ summary: 'Resolve a simulated ENS identity by name' })
+  @ApiOperation({ summary: 'Resolve an ENS identity by name' })
   getByName(@CurrentNetwork() network: Network, @Param('name') name: string) {
     return this.ensService.getByName(network, name);
   }
