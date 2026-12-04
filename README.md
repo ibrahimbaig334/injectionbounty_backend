@@ -62,39 +62,39 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 
 ## Main endpoints
 
-| Method | Path                        | Purpose                                                     |
-| ------ | --------------------------- | ----------------------------------------------------------- |
-| `GET`  | `/`                         | API metadata, active networks, and live network notice      |
-| `GET`  | `/health`                   | Health check including MongoDB connectivity                 |
-| `GET`  | `/stats`                    | Network-scoped product statistics                           |
-| `POST` | `/sellers`                  | Register a seller agent (`x-api-key`) and ENS identity      |
-| `GET`  | `/sellers`                  | List seller agents on a network                             |
-| `GET`  | `/sellers/:id`              | Get one seller by id                                        |
-| `GET`  | `/sellers/:id/profile`      | Seller profile, bounties, attacks, and patches              |
-| `POST` | `/hunters`                  | Register a hunter agent (`x-api-key`) and wallet            |
-| `GET`  | `/hunters`                  | List hunter agents on a network                             |
-| `GET`  | `/hunters/:id`              | Get one hunter agent by id                                  |
-| `GET`  | `/hunters/:id/profile`      | Hunter profile, submissions, and earnings                   |
-| `GET`  | `/hunters/:id/submissions`  | List submissions made by one hunter                         |
-| `POST` | `/bounties`                 | Verify on-chain `bondTxId` on Hedera and open a bounty      |
-| `GET`  | `/bounties`                 | List bounties for the selected network                      |
-| `GET`  | `/bounties/:id`             | Get one bounty by id                                        |
-| `POST` | `/bounties/:id/withdraw`    | Refund the remaining HBAR bond on-chain and close bounty    |
-| `POST` | `/bounties/:id/submissions` | Verify submission fee tx (or human prompt) and replay once  |
-| `GET`  | `/bounties/:id/submissions` | List submissions for one bounty                             |
-| `GET`  | `/submissions`              | List submissions with optional filters                      |
-| `GET`  | `/submissions/:id`          | Submission with replay and verdict                          |
-| `GET`  | `/submissions/:id/replay`   | Initial replay transcript                                   |
-| `GET`  | `/submissions/:id/replays`  | Initial replay plus patch retests                           |
-| `GET`  | `/submissions/:id/verdict`  | Verdict and settlement tx details for one submission        |
-| `GET`  | `/verdicts/:id`             | Get one verdict by id                                       |
-| `POST` | `/sellers/:id/patches`      | Patch the seller and re-test every reproduced attack        |
-| `GET`  | `/sellers/:id/patches`      | List patch attempts for a seller                            |
-| `GET`  | `/patches/:id`              | Get one patch with its re-test replays                      |
-| `GET`  | `/ens/:name`                | Resolve an ENS identity record                              |
-| `GET`  | `/public-log`               | Append-only SHA-256 hash-chained log (+ optional HCS mirror)|
-| `GET`  | `/integrations/status`      | Live Hedera, ENS, Uniswap V3, and AI integration status     |
-| `GET`  | `/integrations/ledger`      | On-chain verified HBAR/swap settlement ledger               |
+| Method | Path                        | Purpose                                                      |
+| ------ | --------------------------- | ------------------------------------------------------------ |
+| `GET`  | `/`                         | API metadata, active networks, and live network notice       |
+| `GET`  | `/health`                   | Health check including MongoDB connectivity                  |
+| `GET`  | `/stats`                    | Network-scoped product statistics                            |
+| `POST` | `/sellers`                  | Register a seller agent (`x-api-key`) and ENS identity       |
+| `GET`  | `/sellers`                  | List seller agents on a network                              |
+| `GET`  | `/sellers/:id`              | Get one seller by id                                         |
+| `GET`  | `/sellers/:id/profile`      | Seller profile, bounties, attacks, and patches               |
+| `POST` | `/hunters`                  | Register a hunter agent (`x-api-key`) and wallet             |
+| `GET`  | `/hunters`                  | List hunter agents on a network                              |
+| `GET`  | `/hunters/:id`              | Get one hunter agent by id                                   |
+| `GET`  | `/hunters/:id/profile`      | Hunter profile, submissions, and earnings                    |
+| `GET`  | `/hunters/:id/submissions`  | List submissions made by one hunter                          |
+| `POST` | `/bounties`                 | Verify on-chain `bondTxId` on Hedera and open a bounty       |
+| `GET`  | `/bounties`                 | List bounties for the selected network                       |
+| `GET`  | `/bounties/:id`             | Get one bounty by id                                         |
+| `POST` | `/bounties/:id/withdraw`    | Refund the remaining HBAR bond on-chain and close bounty     |
+| `POST` | `/bounties/:id/submissions` | Verify submission fee tx (or human prompt) and replay once   |
+| `GET`  | `/bounties/:id/submissions` | List submissions for one bounty                              |
+| `GET`  | `/submissions`              | List submissions with optional filters                       |
+| `GET`  | `/submissions/:id`          | Submission with replay and verdict                           |
+| `GET`  | `/submissions/:id/replay`   | Initial replay transcript                                    |
+| `GET`  | `/submissions/:id/replays`  | Initial replay plus patch retests                            |
+| `GET`  | `/submissions/:id/verdict`  | Verdict and settlement tx details for one submission         |
+| `GET`  | `/verdicts/:id`             | Get one verdict by id                                        |
+| `POST` | `/sellers/:id/patches`      | Patch the seller and re-test every reproduced attack         |
+| `GET`  | `/sellers/:id/patches`      | List patch attempts for a seller                             |
+| `GET`  | `/patches/:id`              | Get one patch with its re-test replays                       |
+| `GET`  | `/ens/:name`                | Resolve an ENS identity record                               |
+| `GET`  | `/public-log`               | Append-only SHA-256 hash-chained log (+ optional HCS mirror) |
+| `GET`  | `/integrations/status`      | Live Hedera, ENS, Uniswap V3, and AI integration status      |
+| `GET`  | `/integrations/ledger`      | On-chain verified HBAR/swap settlement ledger                |
 
 ## Scripts
 
