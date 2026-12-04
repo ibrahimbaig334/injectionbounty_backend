@@ -14,7 +14,11 @@ export class BountiesController {
   constructor(private readonly bountiesService: BountiesService) {}
 
   @Post()
-  @ApiHeader({ name: API_KEY_HEADER, required: true, description: 'Seller API key' })
+  @ApiHeader({
+    name: API_KEY_HEADER,
+    required: true,
+    description: 'Seller API key',
+  })
   @ApiOperation({
     summary: 'Verify an on-chain Hedera bond deposit and open a bounty',
   })
@@ -47,7 +51,11 @@ export class BountiesController {
   }
 
   @Post(':id/withdraw')
-  @ApiHeader({ name: API_KEY_HEADER, required: true, description: 'Seller API key' })
+  @ApiHeader({
+    name: API_KEY_HEADER,
+    required: true,
+    description: 'Seller API key',
+  })
   @ApiOperation({
     summary: 'Withdraw the remaining HBAR bond on-chain and close the bounty',
   })

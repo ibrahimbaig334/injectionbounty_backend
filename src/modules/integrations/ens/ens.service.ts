@@ -68,7 +68,10 @@ export class EnsService implements OnModuleInit {
         const provider = new JsonRpcProvider(config.rpcUrl);
         this.providers.set(config.network, provider);
         if (config.privateKey) {
-          this.signers.set(config.network, new Wallet(config.privateKey, provider));
+          this.signers.set(
+            config.network,
+            new Wallet(config.privateKey, provider),
+          );
         }
         this.logger.log(
           `ENS ${key} provider initialized (${config.parentName || 'read-only'}).`,

@@ -13,7 +13,11 @@ export class SellerPatchesController {
   constructor(private readonly patchesService: PatchesService) {}
 
   @Post(':sellerId/patches')
-  @ApiHeader({ name: API_KEY_HEADER, required: true, description: 'Seller API key' })
+  @ApiHeader({
+    name: API_KEY_HEADER,
+    required: true,
+    description: 'Seller API key',
+  })
   @ApiOperation({
     summary: 'Submit a seller patch and re-test every reproduced attack',
   })

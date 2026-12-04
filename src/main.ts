@@ -23,9 +23,7 @@ async function bootstrap(): Promise<void> {
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
-  app.setGlobalPrefix(
-    configService.get<string>('app.apiPrefix') ?? API_PREFIX,
-  );
+  app.setGlobalPrefix(configService.get<string>('app.apiPrefix') ?? API_PREFIX);
   app.use(helmet({ crossOriginResourcePolicy: false }));
   app.use(compression());
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });

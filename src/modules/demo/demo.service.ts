@@ -361,10 +361,7 @@ export class DemoService {
 
     try {
       const tx = await new TransferTransaction()
-        .addHbarTransfer(
-          fromAccountId,
-          Hbar.from(-amountHbar, HbarUnit.Hbar),
-        )
+        .addHbarTransfer(fromAccountId, Hbar.from(-amountHbar, HbarUnit.Hbar))
         .addHbarTransfer(toAccountId, Hbar.from(amountHbar, HbarUnit.Hbar))
         .setTransactionMemo(memo)
         .execute(client);

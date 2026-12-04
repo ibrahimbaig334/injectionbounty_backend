@@ -141,9 +141,7 @@ export class HederaService implements OnModuleInit {
 
     return {
       network,
-      mode: liveReady
-        ? IntegrationMode.LIVE
-        : IntegrationMode.UNCONFIGURED,
+      mode: liveReady ? IntegrationMode.LIVE : IntegrationMode.UNCONFIGURED,
       hederaNetwork: network === Network.MAINNET ? 'mainnet' : 'testnet',
       chainId: chain.chainId,
       chainHex: chain.chainHex,
@@ -304,12 +302,13 @@ export class HederaService implements OnModuleInit {
     const transfers = tx.transfers ?? [];
     const receivedTinybars = transfers
       .filter(
-        (entry) =>
-          entry.account === config.escrowAccountId && entry.amount > 0,
+        (entry) => entry.account === config.escrowAccountId && entry.amount > 0,
       )
       .reduce((sum, entry) => sum + entry.amount, 0);
 
-    const requiredTinybars = Math.round(input.minAmountHbar * TINYBARS_PER_HBAR);
+    const requiredTinybars = Math.round(
+      input.minAmountHbar * TINYBARS_PER_HBAR,
+    );
     if (receivedTinybars < requiredTinybars) {
       const receivedHbar = roundAmount(receivedTinybars / TINYBARS_PER_HBAR);
       throw new BadRequestException(
@@ -554,7 +553,9 @@ export class HederaService implements OnModuleInit {
     if (/^0x[a-fA-F0-9]{40}$/.test(address)) {
       return AccountId.fromEvmAddress(0, 0, address);
     }
-    throw new BadRequestException(`Invalid Hedera recipient address: ${address}`);
+    throw new BadRequestException(
+      `Invalid Hedera recipient address: ${address}`,
+    );
   }
 
   private async fetchMirrorAccount(

@@ -6,7 +6,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Contract, JsonRpcProvider, Wallet, formatUnits, parseEther } from 'ethers';
+import {
+  Contract,
+  JsonRpcProvider,
+  Wallet,
+  formatUnits,
+  parseEther,
+} from 'ethers';
 import {
   Currency,
   ETHEREUM_CHAIN_CONFIG,
@@ -43,7 +49,10 @@ export class UniswapService implements OnModuleInit {
         const provider = new JsonRpcProvider(config.rpcUrl);
         this.providers.set(config.network, provider);
         if (config.privateKey) {
-          this.signers.set(config.network, new Wallet(config.privateKey, provider));
+          this.signers.set(
+            config.network,
+            new Wallet(config.privateKey, provider),
+          );
         }
         this.logger.log(`Uniswap V3 ${key} provider initialized.`);
       } catch (error) {

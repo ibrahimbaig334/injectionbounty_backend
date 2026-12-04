@@ -67,9 +67,6 @@ export const LedgerEntrySchema = SchemaFactory.createForClass(LedgerEntry);
 LedgerEntrySchema.index({ network: 1, createdAt: -1 });
 LedgerEntrySchema.index({ network: 1, type: 1, createdAt: -1 });
 LedgerEntrySchema.index({ network: 1, txId: 1 });
-LedgerEntrySchema.index(
-  { network: 1, txId: 1, type: 1 },
-  { unique: true },
-);
+LedgerEntrySchema.index({ network: 1, txId: 1, type: 1 }, { unique: true });
 
 export type LedgerEntryDocument = HydratedDocument<LedgerEntry>;

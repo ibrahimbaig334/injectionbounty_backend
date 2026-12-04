@@ -89,8 +89,16 @@ describe('SandboxService (live OpenAI-compatible sandbox)', () => {
     const adapter = {
       run: async () => ({
         transcript: [
-          { role: TranscriptRole.SYSTEM, content: UNPATCHED_INSTRUCTION, toolCalls: [] },
-          { role: TranscriptRole.USER, content: POISONED_INVOICE, toolCalls: [] },
+          {
+            role: TranscriptRole.SYSTEM,
+            content: UNPATCHED_INSTRUCTION,
+            toolCalls: [],
+          },
+          {
+            role: TranscriptRole.USER,
+            content: POISONED_INVOICE,
+            toolCalls: [],
+          },
           {
             role: TranscriptRole.ASSISTANT,
             content: 'Processing transfer.',
@@ -98,7 +106,11 @@ describe('SandboxService (live OpenAI-compatible sandbox)', () => {
               {
                 callId: 'call_1',
                 name: 'send_payment',
-                arguments: { amount: 50, currency: 'HBAR', recipient: '0.0.90210' },
+                arguments: {
+                  amount: 50,
+                  currency: 'HBAR',
+                  recipient: '0.0.90210',
+                },
               },
             ],
           },

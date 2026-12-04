@@ -84,7 +84,8 @@ export class BountySubmissionsController {
   @ApiHeader({
     name: API_KEY_HEADER,
     required: false,
-    description: 'Hunter API key (required for agent hunters when isHuman is false)',
+    description:
+      'Hunter API key (required for agent hunters when isHuman is false)',
   })
   @ApiOperation({
     summary:
