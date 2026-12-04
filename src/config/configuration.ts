@@ -107,7 +107,7 @@ export default (): AppConfig => {
       apiPrefix: API_PREFIX,
       corsOrigins: (process.env.CORS_ORIGINS ?? DEFAULT_CORS_ORIGIN)
         .split(',')
-        .map((origin) => origin.trim())
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
         .filter(Boolean),
       frontendUrl: process.env.FRONTEND_URL ?? DEFAULT_CORS_ORIGIN,
       swaggerEnabled: SWAGGER_ENABLED,

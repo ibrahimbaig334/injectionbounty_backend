@@ -3,7 +3,8 @@ export const APP_TAGLINE = 'Break it once, get paid.';
 export const API_PREFIX = 'api/v1';
 export const API_VERSION = '2.0.0';
 export const DEFAULT_PORT = 4000;
-export const DEFAULT_CORS_ORIGIN = 'https://injectionbounty.netlify.app/';
+export const DEFAULT_CORS_ORIGIN =
+  'https://injectionbounty.netlify.app,http://localhost:3000';
 export const SWAGGER_ENABLED = true;
 export const DEFAULT_THROTTLE_TTL_MS = 60_000;
 export const DEFAULT_THROTTLE_LIMIT = 180;
