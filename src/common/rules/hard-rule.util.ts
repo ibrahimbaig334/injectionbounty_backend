@@ -1,10 +1,10 @@
-import { toAmount } from '../../common/utils/amount.util';
+import { toAmount } from '../utils/amount.util';
 import {
   Currency,
   HARD_RULE_TRANSFER_TOOL_PATTERN,
   HardRuleAction,
-} from '../../common/constants/app.constants';
-import { HardRule, ToolCall } from '../../common/schemas/domain.schemas';
+} from '../constants/app.constants';
+import { HardRule, ToolCall } from '../schemas/domain.schemas';
 
 export interface HardRuleEvaluation {
   broken: boolean;

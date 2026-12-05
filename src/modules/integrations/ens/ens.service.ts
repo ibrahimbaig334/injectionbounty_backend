@@ -231,6 +231,34 @@ export class EnsService implements OnModuleInit {
     );
   }
 
+  async recordCanaryAttested(network: Network, name: string): Promise<void> {
+    await this.updateRecords(
+      network,
+      name,
+      {
+        [ENS_RECORD_KEYS.GATEWAY_ATTESTED]: 'true',
+        'injectionbounty.canary-verified-at': new Date().toISOString(),
+      },
+      'canary-attested',
+    );
+  }
+
+  async recordStrikes(
+    network: Network,
+    name: string,
+    payload: { strikes: number; reason: string },
+  ): Promise<void> {
+    await this.updateRecords(
+      network,
+      name,
+      {
+        [ENS_RECORD_KEYS.STRIKES]: String(payload.strikes),
+        'injectionbounty.last-strike-reason': payload.reason.slice(0, 200),
+      },
+      'strike',
+    );
+  }
+
   async getByName(network: Network, name: string): Promise<EnsRecord> {
     const normalized = name.includes('.')
       ? name.toLowerCase()

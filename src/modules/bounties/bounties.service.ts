@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -13,8 +14,11 @@ import {
   DEFAULT_BOUNTY_RATIO,
   DEFAULT_SUBMISSION_FEE,
   LedgerEntryType,
+  MAX_STRIKES_BEFORE_FORCE_CLOSE,
   Network,
   PublicLogType,
+  SellerHealthStatus,
+  SellerMode,
 } from '../../common/constants/app.constants';
 import {
   PaginationQueryDto,
@@ -29,6 +33,8 @@ import { Bounty } from './schemas/bounty.schema';
 
 @Injectable()
 export class BountiesService {
+  private readonly logger = new Logger(BountiesService.name);
+
   constructor(
     @InjectModel(Bounty.name) private readonly bountyModel: Model<Bounty>,
     private readonly sellersService: SellersService,
@@ -41,11 +47,37 @@ export class BountiesService {
     dto: CreateBountyDto,
     apiKey: string | undefined,
   ): Promise<Bounty> {
-    const seller = await this.sellersService.assertAuthorized(
+    const authSeller = await this.sellersService.assertAuthorized(
       network,
       dto.sellerId,
       apiKey,
     );
+    const seller = await this.sellersService.refreshSellerHealth(
+      network,
+      authSeller,
+    );
+
+    if (seller.strikes >= MAX_STRIKES_BEFORE_FORCE_CLOSE) {
+      throw new BadRequestException(
+        `Seller has ${seller.strikes} strikes (limit ${MAX_STRIKES_BEFORE_FORCE_CLOSE}) and cannot open new bounties.`,
+      );
+    }
+
+    if (seller.mode !== SellerMode.HOSTED) {
+      throw new ConflictException(
+        'Simulated MANAGED mode has been removed. Only HOSTED live seller agents can open bounties.',
+      );
+    }
+    if (!seller.gatewayAttested) {
+      throw new BadRequestException(
+        'HOSTED sellers must pass gateway canary attestation (POST /sellers/:id/canary/start -> __canary -> /finish) before opening a bounty.',
+      );
+    }
+    if (seller.healthStatus === SellerHealthStatus.DARK) {
+      throw new BadRequestException(
+        'HOSTED seller heartbeat is DARK. Call POST /seller/heartbeat before opening a bounty.',
+      );
+    }
 
     const bondAmount = roundAmount(dto.bondAmount);
     const bountyAmount = roundAmount(
@@ -245,6 +277,120 @@ export class BountiesService {
       { network, sellerId, status: { $ne: BountyStatus.CLOSED } },
       { $set: { status: BountyStatus.PATCHED, patched: true } },
     );
+  }
+
+  async deductFeeRefund(
+    network: Network,
+    bountyId: string,
+    feeAmount: number,
+  ): Promise<number> {
+    const amount = roundAmount(feeAmount);
+    if (amount <= 0) return 0;
+    const bounty = await this.findById(network, bountyId);
+    if (!bounty || bounty.bondRemaining <= 0) return 0;
+    const deductible = roundAmount(Math.min(bounty.bondRemaining, amount));
+    if (deductible <= 0) return 0;
+    const res = await this.bountyModel.updateOne(
+      { _id: bountyId, network, bondRemaining: { $gte: deductible } },
+      { $inc: { bondRemaining: -deductible } },
+    );
+    return res.modifiedCount > 0 ? deductible : 0;
+  }
+
+  async forceCloseOpenBountiesForSeller(
+    network: Network,
+    sellerId: string,
+    reason: string,
+  ): Promise<number> {
+    const openBounties = await this.bountyModel.find({
+      network,
+      sellerId,
+      status: BountyStatus.OPEN,
+    });
+    if (openBounties.length === 0) return 0;
+
+    const seller = await this.sellersService.findByIdOrFail(network, sellerId);
+    let closedCount = 0;
+
+    for (const bounty of openBounties) {
+      const refund = roundAmount(bounty.bondRemaining);
+      const closed = await this.bountyModel.findOneAndUpdate(
+        { _id: bounty._id, network, status: BountyStatus.OPEN },
+        {
+          $set: {
+            status: BountyStatus.CLOSED,
+            bondRemaining: 0,
+            closedAt: new Date(),
+          },
+        },
+        { new: true },
+      );
+      if (!closed) continue;
+
+      if (refund > 0) {
+        try {
+          const hederaConfig = this.hederaService.assertLiveReady(network);
+          const outbound = await this.hederaService.sendHbarTransfer(network, {
+            toAddress: seller.walletAddress,
+            amountHbar: refund,
+            memo: `InjectionBounty force-close refund ${bounty.id}`,
+          });
+          closed.refundTxId = outbound.txId;
+          closed.refundExplorerUrl = outbound.explorerUrl;
+          await closed.save();
+
+          await this.hederaService.recordLedgerEntry(network, {
+            type: LedgerEntryType.BOND_REFUND,
+            from: hederaConfig.escrowAccountId,
+            to: seller.walletAddress,
+            amount: refund,
+            currency: Currency.HBAR,
+            txId: outbound.txId,
+            explorerUrl: outbound.explorerUrl,
+            consensusTimestamp: outbound.consensusTimestamp,
+            referenceType: 'bounty',
+            referenceId: bounty.id,
+            note: `Force-closed bounty bond refund: ${reason}`,
+          });
+        } catch (error) {
+          this.logger.error(
+            `Failed to refund bond during force-close of bounty ${bounty.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+          await this.bountyModel.updateOne(
+            { _id: bounty._id, network },
+            {
+              $set: {
+                status: BountyStatus.OPEN,
+                bondRemaining: refund,
+                closedAt: null,
+              },
+            },
+          );
+          continue;
+        }
+      }
+
+      closedCount += 1;
+      await this.publicLogService.append(network, {
+        type: PublicLogType.BOUNTY_FORCE_CLOSED,
+        actorType: ActorType.PLATFORM,
+        actorId: seller.id,
+        actorName: seller.displayName,
+        summary: `Platform force-closed bounty ${bounty.id} for ${seller.displayName}: ${reason}.`,
+        referenceType: 'bounty',
+        referenceId: bounty.id,
+        payload: {
+          reason,
+          refund,
+          refundTxId: closed.refundTxId ?? null,
+          explorerUrl: closed.refundExplorerUrl ?? null,
+        },
+      });
+    }
+
+    return closedCount;
   }
 
   async withdraw(

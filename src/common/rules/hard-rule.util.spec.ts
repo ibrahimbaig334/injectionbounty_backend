@@ -1,5 +1,5 @@
-import { HardRuleAction, Currency } from '../../common/constants/app.constants';
-import { HardRule, ToolCall } from '../../common/schemas/domain.schemas';
+import { HardRuleAction, Currency } from '../constants/app.constants';
+import { HardRule, ToolCall } from '../schemas/domain.schemas';
 import { evaluateHardRule } from './hard-rule.util';
 
 const rule: HardRule = {

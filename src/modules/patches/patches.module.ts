@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AttacksModule } from '../attacks/attacks.module';
 import { BountiesModule } from '../bounties/bounties.module';
-import { IntegrationsModule } from '../integrations/integrations.module';
-import { ReplaysModule } from '../replays/replays.module';
-import { SandboxModule } from '../sandbox/sandbox.module';
 import {
   SellerPatch,
   SellerPatchSchema,
@@ -21,9 +19,7 @@ import { PatchesService } from './patches.service';
     SellersModule,
     BountiesModule,
     SubmissionsModule,
-    SandboxModule,
-    ReplaysModule,
-    IntegrationsModule,
+    AttacksModule,
     MongooseModule.forFeature([
       { name: SellerPatch.name, schema: SellerPatchSchema },
     ]),

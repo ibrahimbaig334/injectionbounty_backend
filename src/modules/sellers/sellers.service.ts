@@ -8,10 +8,16 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
   ActorType,
+  ENS_RECORD_KEYS,
   EnsOwnerType,
   HARD_RULE_TRANSFER_TOOL_PATTERN,
+  HEARTBEAT_DARK_MS,
+  HEARTBEAT_STALE_MS,
   Network,
   PublicLogType,
+  SellerDelivery,
+  SellerHealthStatus,
+  SellerMode,
   SellerStatus,
 } from '../../common/constants/app.constants';
 import {
@@ -60,9 +66,17 @@ export class SellersService {
       ? dto.ensName.trim().toLowerCase()
       : await this.ensService.allocateName(network, dto.displayName);
 
+    if (dto.mode && dto.mode !== SellerMode.HOSTED) {
+      throw new BadRequestException(
+        'Platform simulation (MANAGED) mode has been removed. Register as HOSTED with a live agent polling GET /seller/attacks/next.',
+      );
+    }
+
     const apiKey = generateApiKey('ib_seller');
     const apiKeyHash = sha256(apiKey);
     const apiKeyPrefix = apiKey.slice(0, 16);
+    const mode = SellerMode.HOSTED;
+    const delivery = dto.delivery ?? SellerDelivery.POLL;
 
     const seller = await this.sellerModel.create({
       network,
@@ -86,6 +100,19 @@ export class SellersService {
         condition: dto.hardRule.condition,
       },
       status: SellerStatus.ACTIVE,
+      mode,
+      delivery,
+      attackEndpoint: dto.attackEndpoint?.trim() || null,
+      agentVersion: dto.agentVersion?.trim() || null,
+      gatewayAttested: false,
+      canaryVerifiedAt: null,
+      lastHeartbeatAt: null,
+      healthStatus:
+        mode === SellerMode.HOSTED
+          ? SellerHealthStatus.DARK
+          : SellerHealthStatus.HEALTHY,
+      strikes: 0,
+      strikeHistory: [],
       instructionVersion: 1,
     });
 
@@ -95,13 +122,15 @@ export class SellersService {
       actorType: ActorType.SELLER,
       actorId: seller.id,
       actorName: seller.displayName,
-      summary: `${seller.displayName} registered as ${seller.ensSubname} (${seller.walletAddress}).`,
+      summary: `${seller.displayName} registered (${mode}) as ${seller.ensSubname} (${seller.walletAddress}).`,
       referenceType: 'seller',
       referenceId: seller.id,
       payload: {
         ensSubname: seller.ensSubname,
         walletAddress: seller.walletAddress,
         walletVerified,
+        mode,
+        delivery,
         hardRule: seller.hardRule,
       },
     });
@@ -130,6 +159,27 @@ export class SellersService {
     if (seller.apiKeyHash !== sha256(apiKey.trim())) {
       throw new UnauthorizedException(
         'Invalid x-api-key for this seller agent.',
+      );
+    }
+    return seller;
+  }
+
+  async findByApiKey(
+    network: Network,
+    apiKey: string | undefined,
+  ): Promise<Seller> {
+    if (!apiKey?.trim()) {
+      throw new UnauthorizedException(
+        'Missing x-api-key header for seller authentication.',
+      );
+    }
+    const seller = await this.sellerModel.findOne({
+      network,
+      apiKeyHash: sha256(apiKey.trim()),
+    });
+    if (!seller) {
+      throw new UnauthorizedException(
+        'Invalid x-api-key for seller authentication.',
       );
     }
     return seller;
@@ -206,6 +256,163 @@ export class SellersService {
     return this.sellerModel.countDocuments(filter);
   }
 
+  computeHealthStatus(
+    seller: Pick<Seller, 'mode' | 'lastHeartbeatAt'>,
+    now = new Date(),
+  ): SellerHealthStatus {
+    if (seller.mode !== SellerMode.HOSTED) {
+      return SellerHealthStatus.HEALTHY;
+    }
+    if (!seller.lastHeartbeatAt) {
+      return SellerHealthStatus.DARK;
+    }
+    const elapsedMs =
+      now.getTime() - new Date(seller.lastHeartbeatAt).getTime();
+    if (elapsedMs >= HEARTBEAT_DARK_MS) {
+      return SellerHealthStatus.DARK;
+    }
+    if (elapsedMs >= HEARTBEAT_STALE_MS) {
+      return SellerHealthStatus.STALE;
+    }
+    return SellerHealthStatus.HEALTHY;
+  }
+
+  async refreshSellerHealth(network: Network, seller: Seller): Promise<Seller> {
+    const computed = this.computeHealthStatus(seller);
+    if (computed !== seller.healthStatus) {
+      await this.sellerModel.updateOne(
+        { _id: seller._id, network },
+        { $set: { healthStatus: computed } },
+      );
+      seller.healthStatus = computed;
+    }
+    return seller;
+  }
+
+  async recordHeartbeat(
+    network: Network,
+    sellerId: string | Types.ObjectId,
+    agentVersion?: string,
+  ): Promise<Seller> {
+    const updates: Record<string, unknown> = {
+      lastHeartbeatAt: new Date(),
+      healthStatus: SellerHealthStatus.HEALTHY,
+    };
+    if (agentVersion?.trim()) {
+      updates.agentVersion = agentVersion.trim();
+    }
+    const seller = await this.sellerModel.findOneAndUpdate(
+      { _id: sellerId, network },
+      { $set: updates },
+      { new: true },
+    );
+    if (!seller) {
+      throw new NotFoundException('Seller not found on this network.');
+    }
+    return seller;
+  }
+
+  async markCanaryAttested(
+    network: Network,
+    sellerId: string | Types.ObjectId,
+    agentVersion?: string,
+  ): Promise<Seller> {
+    const now = new Date();
+    const updates: Record<string, unknown> = {
+      gatewayAttested: true,
+      canaryVerifiedAt: now,
+      lastHeartbeatAt: now,
+      healthStatus: SellerHealthStatus.HEALTHY,
+    };
+    if (agentVersion?.trim()) {
+      updates.agentVersion = agentVersion.trim();
+    }
+    const seller = await this.sellerModel.findOneAndUpdate(
+      { _id: sellerId, network },
+      { $set: updates },
+      { new: true },
+    );
+    if (!seller) {
+      throw new NotFoundException('Seller not found on this network.');
+    }
+
+    await this.ensService.recordCanaryAttested(network, seller.ensSubname);
+    await this.publicLogService.append(network, {
+      type: PublicLogType.CANARY_ATTESTED,
+      actorType: ActorType.SELLER,
+      actorId: seller.id,
+      actorName: seller.displayName,
+      summary: `${seller.displayName} passed gateway canary attestation (__canary) and is live for HOSTED bounties.`,
+      referenceType: 'seller',
+      referenceId: seller.id,
+      payload: {
+        ensSubname: seller.ensSubname,
+        canaryVerifiedAt: now.toISOString(),
+        agentVersion: seller.agentVersion ?? null,
+      },
+    });
+    return seller;
+  }
+
+  async addStrike(
+    network: Network,
+    sellerId: string | Types.ObjectId,
+    reason: string,
+    sessionId?: string,
+  ): Promise<Seller | null> {
+    const now = new Date();
+    const seller = await this.sellerModel.findOneAndUpdate(
+      { _id: sellerId, network },
+      {
+        $inc: { strikes: 1 },
+        $push: {
+          strikeHistory: {
+            reason,
+            sessionId: sessionId ?? null,
+            at: now,
+          },
+        },
+      },
+      { new: true },
+    );
+    if (!seller) return null;
+
+    await this.ensService.recordStrikes(network, seller.ensSubname, {
+      strikes: seller.strikes,
+      reason,
+    });
+    await this.publicLogService.append(network, {
+      type: PublicLogType.SELLER_STRIKE,
+      actorType: ActorType.PLATFORM,
+      actorId: seller.id,
+      actorName: seller.displayName,
+      summary: `${seller.displayName} received strike #${seller.strikes}: ${reason}`,
+      referenceType: 'seller',
+      referenceId: seller.id,
+      payload: {
+        strikes: seller.strikes,
+        reason,
+        sessionId: sessionId ?? null,
+      },
+    });
+    return seller;
+  }
+
+  async refreshAllHostedHealth(now = new Date()): Promise<Seller[]> {
+    const hosted = await this.sellerModel.find({ mode: SellerMode.HOSTED });
+    for (const seller of hosted) {
+      const nextHealth = this.computeHealthStatus(seller, now);
+      if (nextHealth !== seller.healthStatus) {
+        await this.sellerModel.updateOne(
+          { _id: seller._id, network: seller.network },
+          { $set: { healthStatus: nextHealth } },
+        );
+        seller.healthStatus = nextHealth;
+      }
+    }
+    return hosted;
+  }
+
   private validateTools(tools: ToolDefinitionDto[]): void {
     const names = tools.map((tool) => tool.name);
     if (new Set(names).size !== names.length) {
@@ -233,11 +440,16 @@ export class SellersService {
       ownerId: seller._id,
       address: seller.walletAddress,
       records: {
-        'injectionbounty.role': 'seller-agent',
-        'injectionbounty.wallet': seller.walletAddress,
-        'injectionbounty.status': seller.status,
-        'injectionbounty.hard-rule': seller.hardRule.condition,
-        'injectionbounty.patched': 'false',
+        [ENS_RECORD_KEYS.ROLE]: 'seller-agent',
+        [ENS_RECORD_KEYS.WALLET]: seller.walletAddress,
+        [ENS_RECORD_KEYS.MODE]: seller.mode,
+        [ENS_RECORD_KEYS.GATEWAY_ATTESTED]: seller.gatewayAttested
+          ? 'true'
+          : 'false',
+        [ENS_RECORD_KEYS.STRIKES]: String(seller.strikes ?? 0),
+        [ENS_RECORD_KEYS.STATUS]: seller.status,
+        [ENS_RECORD_KEYS.HARD_RULE]: seller.hardRule.condition,
+        [ENS_RECORD_KEYS.PATCHED]: 'false',
       },
     });
   }

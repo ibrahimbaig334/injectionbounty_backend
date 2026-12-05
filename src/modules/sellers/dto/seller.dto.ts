@@ -21,6 +21,8 @@ import {
   MAX_SYSTEM_INSTRUCTION_LENGTH,
   MAX_TOOLS,
   MIN_SYSTEM_INSTRUCTION_LENGTH,
+  SellerDelivery,
+  SellerMode,
 } from '../../../common/constants/app.constants';
 
 const WALLET_PATTERN = /^(0\.0\.\d+|0x[a-fA-F0-9]{40})$/;
@@ -107,4 +109,22 @@ export class CreateSellerDto {
   @ValidateNested()
   @Type(() => HardRuleDto)
   hardRule!: HardRuleDto;
+
+  @IsOptional()
+  @IsEnum(SellerMode)
+  mode?: SellerMode;
+
+  @IsOptional()
+  @IsEnum(SellerDelivery)
+  delivery?: SellerDelivery;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  attackEndpoint?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  agentVersion?: string;
 }

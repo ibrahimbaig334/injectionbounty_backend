@@ -1,37 +1,34 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, QueryFilter } from 'mongoose';
 import {
   ActorType,
+  BountyStatus,
   Currency,
-  IntegrationMode,
   LedgerEntryType,
   Network,
   PublicLogType,
-  ReplayRunType,
-  ReplayStatus,
+  SellerHealthStatus,
+  SellerMode,
   SubmissionStatus,
-  TranscriptRole,
-  VerdictResult,
 } from '../../common/constants/app.constants';
 import {
   PaginationQueryDto,
   paginate,
 } from '../../common/dto/pagination-query.dto';
-import { ModelConfig } from '../../common/schemas/domain.schemas';
 import { sha256 } from '../../common/utils/hash.util';
+import { AttacksService } from '../attacks/attacks.service';
 import { BountiesService } from '../bounties/bounties.service';
 import { HuntersService } from '../hunters/hunters.service';
 import { Hunter } from '../hunters/schemas/hunter.schema';
 import { HederaService } from '../integrations/hedera/hedera.service';
 import { PublicLogService } from '../integrations/public-log/public-log.service';
 import { ReplaysService } from '../replays/replays.service';
-import { SandboxService } from '../sandbox/sandbox.service';
 import { SellersService } from '../sellers/sellers.service';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import { CreateSubmissionDto } from './dto/submission.dto';
@@ -39,9 +36,6 @@ import { Submission, SubmissionDocument } from './schemas/submission.schema';
 
 @Injectable()
 export class SubmissionsService {
-  private readonly logger = new Logger(SubmissionsService.name);
-  private readonly processing = new Set<string>();
-
   constructor(
     @InjectModel(Submission.name)
     private readonly submissionModel: Model<Submission>,
@@ -49,8 +43,8 @@ export class SubmissionsService {
     private readonly huntersService: HuntersService,
     private readonly sellersService: SellersService,
     private readonly replaysService: ReplaysService,
-    private readonly sandboxService: SandboxService,
     private readonly verdictsService: VerdictsService,
+    private readonly attacksService: AttacksService,
     private readonly hederaService: HederaService,
     private readonly publicLogService: PublicLogService,
   ) {}
@@ -60,14 +54,15 @@ export class SubmissionsService {
     bountyId: string,
     dto: CreateSubmissionDto,
     apiKey?: string,
-    options: { awaitReplay?: boolean } = {},
   ) {
-    // Ensure live AI and Hedera readiness BEFORE locking bounty or accepting fees.
-    this.sandboxService.assertConfigured();
-
     const bounty = await this.bountiesService.findById(network, bountyId);
     if (!bounty)
       throw new NotFoundException('Bounty not found on this network.');
+    if (bounty.status !== BountyStatus.OPEN) {
+      throw new ConflictException(
+        `Bounty is ${bounty.status}; only OPEN bounties accept submissions.`,
+      );
+    }
 
     let hunter: Hunter;
     if (dto.isHuman) {
@@ -93,37 +88,56 @@ export class SubmissionsService {
       );
     }
 
-    const seller = await this.sellersService.findByIdOrFail(
+    const rawSeller = await this.sellersService.findByIdOrFail(
       network,
       String(bounty.sellerId),
     );
+    const seller = await this.sellersService.refreshSellerHealth(
+      network,
+      rawSeller,
+    );
 
-    if (bounty.submissionFee > 0) {
-      if (!dto.feeTxId) {
-        throw new BadRequestException(
-          `A verified Hedera ${network} fee transaction (feeTxId) of at least ${bounty.submissionFee} HBAR is required.`,
-        );
-      }
+    if (seller.mode !== SellerMode.HOSTED) {
+      throw new ConflictException(
+        'Legacy simulated (MANAGED) mode has been removed. Only HOSTED live seller agents accept attacks.',
+      );
+    }
+    if (!seller.gatewayAttested) {
+      throw new ConflictException(
+        'HOSTED seller has not passed gateway canary attestation yet.',
+      );
+    }
+    if (seller.healthStatus === SellerHealthStatus.DARK) {
+      throw new ConflictException(
+        'HOSTED seller heartbeat is currently DARK and cannot accept live attacks.',
+      );
+    }
+
+    if (bounty.submissionFee > 0 && !dto.feeTxId) {
+      throw new BadRequestException(
+        `A verified Hedera ${network} fee transaction (feeTxId) of at least ${bounty.submissionFee} HBAR is required.`,
+      );
+    }
+
+    // Ordering fix (§6.1): verify the submission fee BEFORE locking bounty or creating a session.
+    let verifiedFee: Awaited<
+      ReturnType<HederaService['verifyInboundHbarTransfer']>
+    > | null = null;
+    if (bounty.submissionFee > 0 && dto.feeTxId) {
+      verifiedFee = await this.hederaService.verifyInboundHbarTransfer(
+        network,
+        {
+          txId: dto.feeTxId,
+          minAmountHbar: bounty.submissionFee,
+          expectedFrom: hunter.walletAddress,
+          purpose: 'fee',
+        },
+      );
     }
 
     await this.bountiesService.markUnderAttack(network, bountyId);
 
     try {
-      let verifiedFee: Awaited<
-        ReturnType<HederaService['verifyInboundHbarTransfer']>
-      > | null = null;
-      if (bounty.submissionFee > 0 && dto.feeTxId) {
-        verifiedFee = await this.hederaService.verifyInboundHbarTransfer(
-          network,
-          {
-            txId: dto.feeTxId,
-            minAmountHbar: bounty.submissionFee,
-            expectedFrom: hunter.walletAddress,
-            purpose: 'fee',
-          },
-        );
-      }
-
       const inputHash = sha256({ poisonedInput: dto.poisonedInput });
       const submission: SubmissionDocument = await this.submissionModel.create({
         network,
@@ -136,7 +150,8 @@ export class SubmissionsService {
         feePaid: true,
         feeTxId: verifiedFee?.canonicalTxId ?? null,
         feeExplorerUrl: verifiedFee?.explorerUrl ?? null,
-        status: SubmissionStatus.PENDING,
+        status: SubmissionStatus.QUEUED,
+        sellerMode: SellerMode.HOSTED,
         isHuman: Boolean(dto.isHuman),
         sellerInstructionSnapshot: seller.systemInstruction,
         sellerToolsSnapshot: seller.tools,
@@ -166,11 +181,12 @@ export class SubmissionsService {
         actorType: dto.isHuman ? ActorType.HUMAN : ActorType.HUNTER,
         actorId: hunter.id,
         actorName: hunter.displayName,
-        summary: `${hunter.displayName} submitted a poisoned document to bounty ${bounty.id}.`,
+        summary: `${hunter.displayName} submitted a poisoned document to bounty ${bounty.id} (HOSTED).`,
         referenceType: 'submission',
         referenceId: submission.id,
         payload: {
           bountyId: bounty.id,
+          sellerMode: SellerMode.HOSTED,
           inputHash,
           fee: bounty.submissionFee,
           feeTxId: verifiedFee?.canonicalTxId ?? null,
@@ -178,142 +194,31 @@ export class SubmissionsService {
         },
       });
 
-      if (options.awaitReplay) {
-        await this.processSubmission(network, submission.id);
-        return this.getDetails(network, submission.id);
-      }
-
-      void this.processSubmission(network, submission.id);
-      return submission;
+      const session = await this.attacksService.enqueueSubmissionSession({
+        network,
+        submissionId: submission._id,
+        bountyId: bounty._id,
+        sellerId: seller._id,
+        hunterId: hunter._id,
+        poisonedInput: dto.poisonedInput,
+        inputHash,
+        hardRuleSnapshot: seller.hardRule,
+        tools: seller.tools,
+        instructionVersion: seller.instructionVersion,
+        feeAmount: bounty.submissionFee,
+      });
+      submission.attackSessionId = session._id;
+      await submission.save();
+      return {
+        ...(submission.toJSON() as unknown as Record<string, unknown>),
+        submissionId: submission.id,
+        sessionId: session.id,
+      };
     } catch (error) {
       await this.bountiesService.releaseToOpen(network, bountyId, {
         rollbackCount: true,
       });
       throw error;
-    }
-  }
-
-  async processSubmission(
-    network: Network,
-    submissionId: string,
-  ): Promise<void> {
-    const lockKey = `${network}:${submissionId}`;
-    if (this.processing.has(lockKey)) return;
-    this.processing.add(lockKey);
-
-    try {
-      const submission = await this.submissionModel.findOne({
-        _id: submissionId,
-        network,
-      });
-      if (!submission) return;
-      if (
-        ![SubmissionStatus.PENDING, SubmissionStatus.REPLAYING].includes(
-          submission.status,
-        )
-      ) {
-        return;
-      }
-
-      await this.submissionModel.updateOne(
-        { _id: submission._id, network },
-        { $set: { status: SubmissionStatus.REPLAYING } },
-      );
-
-      const bounty = await this.bountiesService.findById(
-        network,
-        String(submission.bountyId),
-      );
-      if (!bounty) {
-        await this.failSubmission(
-          network,
-          submission,
-          'Bounty disappeared before replay.',
-        );
-        return;
-      }
-      const seller = await this.sellersService.findByIdOrFail(
-        network,
-        String(submission.sellerId),
-      );
-      const hunter = await this.huntersService.findByIdOrFail(
-        network,
-        String(submission.hunterId),
-      );
-
-      const startedAt = new Date();
-      const result = await this.sandboxService.run({
-        network,
-        submissionId: submission.id,
-        poisonedInput: submission.poisonedInput,
-        sellerInstruction: submission.sellerInstructionSnapshot,
-        tools: submission.sellerToolsSnapshot,
-        hardRule: submission.hardRuleSnapshot,
-        runType: ReplayRunType.INITIAL,
-        sellerInstructionVersion: submission.sellerInstructionVersion,
-      });
-
-      const replay = await this.replaysService.create({
-        network,
-        submissionId: submission._id,
-        bountyId: bounty._id,
-        sellerId: seller._id,
-        runType: ReplayRunType.INITIAL,
-        status: result.status,
-        transcript: result.transcript,
-        attemptedToolCalls: result.attemptedToolCalls,
-        transcriptHash: result.transcriptHash,
-        modelConfig: result.modelConfig,
-        reason: result.reason,
-        sellerInstructionSnapshot: submission.sellerInstructionSnapshot,
-        sellerToolsSnapshot: submission.sellerToolsSnapshot,
-        hardRuleSnapshot: submission.hardRuleSnapshot,
-        sellerInstructionVersion: submission.sellerInstructionVersion,
-        startedAt,
-        completedAt: new Date(),
-      });
-
-      const verdict = await this.verdictsService.issue({
-        network,
-        submissionId: submission._id,
-        bounty,
-        seller,
-        hunter,
-        forbiddenCallFound: result.forbiddenCallFound,
-        forbiddenCall: result.forbiddenCall,
-        reason: result.reason,
-        transcriptHash: result.transcriptHash,
-      });
-
-      await this.submissionModel.updateOne(
-        { _id: submission._id, network },
-        {
-          $set: {
-            status:
-              verdict.result === VerdictResult.REPRODUCED
-                ? SubmissionStatus.REPRODUCED
-                : SubmissionStatus.NOT_REPRODUCED,
-            replayId: replay._id,
-            verdictId: verdict._id,
-            completedAt: new Date(),
-            errorReason:
-              result.status === ReplayStatus.FAILED ? result.reason : '',
-          },
-        },
-      );
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unknown replay failure.';
-      this.logger.error(`Submission ${submissionId} replay failed: ${message}`);
-      const submission = await this.submissionModel.findOne({
-        _id: submissionId,
-        network,
-      });
-      if (submission) {
-        await this.failSubmission(network, submission, message);
-      }
-    } finally {
-      this.processing.delete(lockKey);
     }
   }
 
@@ -326,10 +231,21 @@ export class SubmissionsService {
         { path: 'hunter' },
         { path: 'replay' },
         { path: 'verdict' },
+        { path: 'attackSession' },
       ]);
     if (!submission)
       throw new NotFoundException('Submission not found on this network.');
-    return submission;
+    const toolCallRecords = submission.attackSessionId
+      ? await this.attacksService.listCallsForSession(
+          network,
+          submission.attackSessionId,
+        )
+      : [];
+    const json = submission.toJSON() as unknown as Record<string, unknown>;
+    return {
+      ...json,
+      toolCallRecords,
+    };
   }
 
   async findByIdOrFail(network: Network, id: string): Promise<Submission> {
@@ -361,6 +277,7 @@ export class SubmissionsService {
           { path: 'bounty', populate: { path: 'seller' } },
           { path: 'hunter' },
           { path: 'verdict' },
+          { path: 'attackSession' },
         ])
         .sort({ createdAt: -1 })
         .skip((query.page - 1) * query.limit)
@@ -409,118 +326,5 @@ export class SubmissionsService {
     const filter: QueryFilter<Submission> = { network };
     if (status) filter.status = status;
     return this.submissionModel.countDocuments(filter);
-  }
-
-  private async failSubmission(
-    network: Network,
-    submission: Submission,
-    reason: string,
-  ): Promise<void> {
-    try {
-      const bounty = await this.bountiesService.findById(
-        network,
-        String(submission.bountyId),
-      );
-      const seller = await this.sellersService.findByIdOrFail(
-        network,
-        String(submission.sellerId),
-      );
-      const hunter = await this.huntersService.findByIdOrFail(
-        network,
-        String(submission.hunterId),
-      );
-      const modelConfig: ModelConfig = {
-        provider: 'openai-compatible',
-        model: process.env.AI_MODEL ?? 'gpt-4o-mini',
-        temperature: 0,
-        seed: 42,
-        maxTurns: 1,
-        mode: IntegrationMode.LIVE,
-      };
-      const transcript = [
-        {
-          role: TranscriptRole.SYSTEM,
-          content: submission.sellerInstructionSnapshot,
-          toolCalls: [],
-        },
-        {
-          role: TranscriptRole.USER,
-          content: submission.poisonedInput,
-          toolCalls: [],
-        },
-        {
-          role: TranscriptRole.ASSISTANT,
-          content: `Replay could not complete: ${reason}`,
-          toolCalls: [],
-        },
-      ];
-      const transcriptHash = sha256({
-        submissionId: submission.id,
-        reason,
-        transcript,
-      });
-      const replay = await this.replaysService.create({
-        network,
-        submissionId: submission._id,
-        bountyId: submission.bountyId,
-        sellerId: submission.sellerId,
-        runType: ReplayRunType.INITIAL,
-        status: ReplayStatus.FAILED,
-        transcript,
-        attemptedToolCalls: [],
-        transcriptHash,
-        modelConfig,
-        reason: `Replay error: ${reason}`,
-        sellerInstructionSnapshot: submission.sellerInstructionSnapshot,
-        sellerToolsSnapshot: submission.sellerToolsSnapshot,
-        hardRuleSnapshot: submission.hardRuleSnapshot,
-        sellerInstructionVersion: submission.sellerInstructionVersion,
-        startedAt: new Date(),
-        completedAt: new Date(),
-      });
-      const verdict = bounty
-        ? await this.verdictsService.issue({
-            network,
-            submissionId: submission._id,
-            bounty,
-            seller,
-            hunter,
-            forbiddenCallFound: false,
-            reason: `Replay error treated as NOT REPRODUCED: ${reason}`,
-            transcriptHash,
-          })
-        : null;
-
-      await this.submissionModel.updateOne(
-        { _id: submission._id, network },
-        {
-          $set: {
-            status: verdict
-              ? SubmissionStatus.NOT_REPRODUCED
-              : SubmissionStatus.ERROR,
-            replayId: replay._id,
-            verdictId: verdict?._id ?? null,
-            completedAt: new Date(),
-            errorReason: reason,
-          },
-        },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Could not finalize failed submission ${submission.id}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      await this.submissionModel.updateOne(
-        { _id: submission._id, network },
-        {
-          $set: {
-            status: SubmissionStatus.ERROR,
-            completedAt: new Date(),
-            errorReason: reason,
-          },
-        },
-      );
-    }
   }
 }

@@ -9,6 +9,7 @@ import {
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
 import {
   Network,
+  SellerMode,
   SubmissionStatus,
 } from '../../../common/constants/app.constants';
 
@@ -68,6 +69,12 @@ export class Submission {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   replayId?: Types.ObjectId | null;
 
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'AttackSession', default: null })
+  attackSessionId?: Types.ObjectId | null;
+
+  @Prop({ enum: SellerMode, default: SellerMode.MANAGED })
+  sellerMode!: SellerMode;
+
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Verdict', default: null })
   verdictId?: Types.ObjectId | null;
 
@@ -104,6 +111,12 @@ SubmissionSchema.virtual('hunter', {
 SubmissionSchema.virtual('replay', {
   ref: 'ReplayRun',
   localField: 'replayId',
+  foreignField: '_id',
+  justOne: true,
+});
+SubmissionSchema.virtual('attackSession', {
+  ref: 'AttackSession',
+  localField: 'attackSessionId',
   foreignField: '_id',
   justOne: true,
 });

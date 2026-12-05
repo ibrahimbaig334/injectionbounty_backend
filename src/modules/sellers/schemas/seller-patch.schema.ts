@@ -5,7 +5,11 @@ import {
   PatchRetestSchema,
 } from '../../../common/schemas/domain.schemas';
 import { baseSchemaOptions } from '../../../common/schemas/schema-options';
-import { Network, PatchStatus } from '../../../common/constants/app.constants';
+import {
+  Network,
+  PatchStatus,
+  SellerMode,
+} from '../../../common/constants/app.constants';
 
 @Schema(baseSchemaOptions)
 export class SellerPatch {
@@ -17,6 +21,9 @@ export class SellerPatch {
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
+
+  @Prop({ enum: SellerMode, default: SellerMode.MANAGED })
+  patchMode!: SellerMode;
 
   @Prop({ required: true, maxlength: 8_000 })
   previousInstruction!: string;
@@ -32,6 +39,12 @@ export class SellerPatch {
 
   @Prop({ type: [PatchRetestSchema], default: [] })
   retests!: PatchRetest[];
+
+  @Prop({ type: [SchemaTypes.ObjectId], default: [] })
+  sessionIds!: Types.ObjectId[];
+
+  @Prop({ default: 0 })
+  expectedCount!: number;
 
   @Prop({ default: 0 })
   testedCount!: number;

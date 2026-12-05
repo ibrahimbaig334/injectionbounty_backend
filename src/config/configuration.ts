@@ -1,14 +1,8 @@
 import {
   API_PREFIX,
   APP_NAME,
-  DEFAULT_AI_BASE_URL,
-  DEFAULT_AI_MODEL,
-  DEFAULT_AI_SEED,
-  DEFAULT_AI_TEMPERATURE,
-  DEFAULT_AI_TIMEOUT_MS,
   DEFAULT_CORS_ORIGIN,
   DEFAULT_PORT,
-  DEFAULT_SANDBOX_MAX_TURNS,
   DEFAULT_THROTTLE_LIMIT,
   DEFAULT_THROTTLE_TTL_MS,
   ETHEREUM_CHAIN_CONFIG,
@@ -69,16 +63,6 @@ export interface AppConfig {
     ttl: number;
     limit: number;
   };
-  ai: {
-    provider: 'openai-compatible';
-    baseUrl: string;
-    apiKey: string;
-    model: string;
-    timeoutMs: number;
-    temperature: number;
-    seed: number;
-    maxTurns: number;
-  };
   hedera: Record<'testnet' | 'mainnet', NetworkHederaConfig>;
   ens: Record<'testnet' | 'mainnet', NetworkEnsConfig>;
   uniswap: Record<'testnet' | 'mainnet', NetworkUniswapConfig>;
@@ -114,16 +98,6 @@ export default (): AppConfig => {
     throttle: {
       ttl: DEFAULT_THROTTLE_TTL_MS,
       limit: DEFAULT_THROTTLE_LIMIT,
-    },
-    ai: {
-      provider: 'openai-compatible',
-      baseUrl: process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL,
-      apiKey: process.env.AI_API_KEY ?? '',
-      model: process.env.AI_MODEL || DEFAULT_AI_MODEL,
-      timeoutMs: DEFAULT_AI_TIMEOUT_MS,
-      temperature: DEFAULT_AI_TEMPERATURE,
-      seed: DEFAULT_AI_SEED,
-      maxTurns: DEFAULT_SANDBOX_MAX_TURNS,
     },
     hedera: {
       testnet: {

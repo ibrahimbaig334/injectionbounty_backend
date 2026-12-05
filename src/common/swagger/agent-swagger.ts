@@ -11,6 +11,12 @@ import type { OpenAPIObject } from '@nestjs/swagger';
 export const AGENT_OPERATIONS: ReadonlyArray<readonly [string, string]> = [
   ['get', '/integrations/status'],
   ['post', '/sellers'],
+  ['post', '/sellers/{param}/canary/start'],
+  ['post', '/sellers/{param}/canary/finish'],
+  ['post', '/seller/heartbeat'],
+  ['get', '/seller/attacks/next'],
+  ['post', '/seller/attacks/{param}/complete'],
+  ['post', '/gateway/tools/{param}'],
   ['post', '/hunters'],
   ['post', '/bounties'],
   ['get', '/bounties'],
@@ -19,6 +25,7 @@ export const AGENT_OPERATIONS: ReadonlyArray<readonly [string, string]> = [
   ['post', '/bounties/{param}/submissions'],
   ['get', '/bounties/{param}/submissions'],
   ['post', '/sellers/{param}/patches'],
+  ['get', '/patches/{param}'],
   ['get', '/submissions/{param}'],
 ];
 

@@ -11,6 +11,7 @@ import {
   Currency,
   Network,
   PayoutStatus,
+  VerdictAttestation,
   VerdictResult,
 } from '../../../common/constants/app.constants';
 
@@ -66,6 +67,18 @@ export class Verdict {
 
   @Prop({ default: '' })
   transcriptHash!: string;
+
+  @Prop({
+    enum: VerdictAttestation,
+    default: VerdictAttestation.PLATFORM_SIMULATION,
+  })
+  attestedBy!: VerdictAttestation;
+
+  @Prop({ type: String, default: null })
+  evidenceHash?: string | null;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'AttackSession', default: null })
+  sessionId?: Types.ObjectId | null;
 
   @Prop({ default: '' })
   reason!: string;

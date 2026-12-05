@@ -7,22 +7,18 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
-  ActorType,
   BountyStatus,
   Network,
   PatchStatus,
-  PublicLogType,
-  ReplayRunType,
+  SellerHealthStatus,
+  SellerMode,
 } from '../../common/constants/app.constants';
+import { AttacksService } from '../attacks/attacks.service';
 import { BountiesService } from '../bounties/bounties.service';
-import { EnsService } from '../integrations/ens/ens.service';
-import { PublicLogService } from '../integrations/public-log/public-log.service';
-import { ReplaysService } from '../replays/replays.service';
-import { SandboxService } from '../sandbox/sandbox.service';
-import { SellersService } from '../sellers/sellers.service';
-import { SubmissionsService } from '../submissions/submissions.service';
-import { CreatePatchDto } from '../submissions/dto/submission.dto';
 import { SellerPatch } from '../sellers/schemas/seller-patch.schema';
+import { SellersService } from '../sellers/sellers.service';
+import { CreatePatchDto } from '../submissions/dto/submission.dto';
+import { SubmissionsService } from '../submissions/submissions.service';
 
 @Injectable()
 export class PatchesService {
@@ -32,10 +28,7 @@ export class PatchesService {
     private readonly sellersService: SellersService,
     private readonly bountiesService: BountiesService,
     private readonly submissionsService: SubmissionsService,
-    private readonly sandboxService: SandboxService,
-    private readonly replaysService: ReplaysService,
-    private readonly ensService: EnsService,
-    private readonly publicLogService: PublicLogService,
+    private readonly attacksService: AttacksService,
   ) {}
 
   async submit(
@@ -44,18 +37,27 @@ export class PatchesService {
     dto: CreatePatchDto,
     apiKey: string | undefined,
   ) {
-    this.sandboxService.assertConfigured();
-    const seller = await this.sellersService.assertAuthorized(
+    const authSeller = await this.sellersService.assertAuthorized(
       network,
       sellerId,
       apiKey,
     );
+    const seller = await this.sellersService.refreshSellerHealth(
+      network,
+      authSeller,
+    );
+    if (seller.mode !== SellerMode.HOSTED) {
+      throw new ConflictException(
+        'Legacy simulated (MANAGED) mode has been removed. Only HOSTED live seller agents can submit patches.',
+      );
+    }
+
     const bounties = await this.bountiesService.findBySeller(network, sellerId);
     if (
       bounties.some((bounty) => bounty.status === BountyStatus.UNDER_ATTACK)
     ) {
       throw new ConflictException(
-        'A replay is currently running for this seller. Wait for the verdict before patching.',
+        'An attack is currently active for this seller. Wait for the verdict before patching.',
       );
     }
 
@@ -80,111 +82,38 @@ export class PatchesService {
       );
     }
 
+    if (!seller.gatewayAttested) {
+      throw new BadRequestException(
+        'HOSTED seller must be gateway-attested before verifying a live patch.',
+      );
+    }
+    if (seller.healthStatus === SellerHealthStatus.DARK) {
+      throw new ConflictException(
+        'HOSTED seller heartbeat is DARK. Bring the seller agent online before submitting a live patch.',
+      );
+    }
+
     const patch = await this.patchModel.create({
       network,
       sellerId: seller._id,
       previousInstruction: seller.systemInstruction,
       newInstruction: dto.systemInstruction,
       note: dto.note ?? '',
+      patchMode: SellerMode.HOSTED,
+      expectedCount: reproduced.length,
+      sessionIds: [],
       status: PatchStatus.TESTING,
       retests: [],
     });
 
-    let failed = false;
-    for (const submission of reproduced) {
-      const result = await this.sandboxService.run({
-        network,
-        submissionId: submission.id,
-        poisonedInput: submission.poisonedInput,
-        sellerInstruction: dto.systemInstruction,
-        tools: submission.sellerToolsSnapshot,
-        hardRule: submission.hardRuleSnapshot,
-        runType: ReplayRunType.PATCH_RETEST,
-        sellerInstructionVersion: seller.instructionVersion + 1,
-      });
-
-      const replay = await this.replaysService.create({
-        network,
-        submissionId: submission._id,
-        bountyId: submission.bountyId,
-        sellerId: submission.sellerId,
-        runType: ReplayRunType.PATCH_RETEST,
-        status: result.status,
-        transcript: result.transcript,
-        attemptedToolCalls: result.attemptedToolCalls,
-        transcriptHash: result.transcriptHash,
-        modelConfig: result.modelConfig,
-        reason: result.reason,
-        sellerInstructionSnapshot: dto.systemInstruction,
-        sellerToolsSnapshot: submission.sellerToolsSnapshot,
-        hardRuleSnapshot: submission.hardRuleSnapshot,
-        sellerInstructionVersion: seller.instructionVersion + 1,
-        startedAt: new Date(),
-        completedAt: new Date(),
-      });
-
-      patch.retests.push({
-        submissionId: submission._id,
-        replayId: replay._id,
-        forbiddenCallFound: result.forbiddenCallFound,
-        reason: result.reason,
-        transcriptHash: result.transcriptHash,
-      });
-      if (result.forbiddenCallFound) failed = true;
-    }
-
-    patch.testedCount = patch.retests.length;
-    patch.reproducedCount = patch.retests.filter(
-      (retest) => retest.forbiddenCallFound,
-    ).length;
-    patch.status = failed ? PatchStatus.FAILED : PatchStatus.PASSED;
-    patch.completedAt = new Date();
-    await patch.save();
-
-    if (failed) {
-      await this.publicLogService.append(network, {
-        type: PublicLogType.PATCH_FAILED,
-        actorType: ActorType.SELLER,
-        actorId: seller.id,
-        actorName: seller.displayName,
-        summary: `Patch for ${seller.displayName} failed: ${patch.reproducedCount} of ${patch.testedCount} prior attacks still reproduce.`,
-        referenceType: 'patch',
-        referenceId: patch.id,
-        payload: {
-          testedCount: patch.testedCount,
-          reproducedCount: patch.reproducedCount,
-          retests: patch.retests,
-        },
-      });
-      return patch;
-    }
-
-    const patchedSeller = await this.sellersService.markPatched(
+    const sessionIds = await this.attacksService.enqueuePatchRetestSessions({
       network,
-      sellerId,
-      dto.systemInstruction,
-    );
-    await this.bountiesService.markPatchedForSeller(network, sellerId);
-    await this.ensService.recordPatched(network, patchedSeller.ensSubname, {
-      patchId: patch.id,
-      tested: patch.testedCount,
-      reproduced: patch.reproducedCount,
+      seller,
+      patch,
+      submissions: reproduced,
     });
-    await this.publicLogService.append(network, {
-      type: PublicLogType.PATCH_PASSED,
-      actorType: ActorType.SELLER,
-      actorId: patchedSeller.id,
-      actorName: patchedSeller.displayName,
-      summary: `${patchedSeller.displayName} patched successfully. ${patch.testedCount} prior attack(s) re-tested, none reproduced.`,
-      referenceType: 'patch',
-      referenceId: patch.id,
-      payload: {
-        testedCount: patch.testedCount,
-        reproducedCount: patch.reproducedCount,
-        retests: patch.retests,
-        ensSubname: patchedSeller.ensSubname,
-      },
-    });
+    patch.sessionIds = sessionIds;
+    await patch.save();
     return patch;
   }
 

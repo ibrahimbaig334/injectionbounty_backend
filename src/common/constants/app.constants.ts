@@ -22,13 +22,20 @@ export const DEFAULT_SUBMISSION_FEE = 0.1;
 export const TINYBARS_PER_HBAR = 100_000_000;
 export const HBAR_DECIMALS = 8;
 export const TRANSCRIPT_HASH_ALGORITHM = 'sha256';
-export const DEFAULT_AI_BASE_URL = 'https://api.openai.com/v1';
-export const DEFAULT_AI_MODEL = 'gpt-4o-mini';
-export const DEFAULT_AI_TIMEOUT_MS = 60_000;
-export const DEFAULT_AI_TEMPERATURE = 0;
-export const DEFAULT_AI_SEED = 42;
-export const DEFAULT_SANDBOX_MAX_TURNS = 3;
 export const PUBLIC_LOG_CHAIN_GENESIS = 'GENESIS';
+
+export const PICKUP_GRACE_MS = 60_000;
+export const LEASE_TTL_MS = 90_000;
+export const MAX_LEASE_ATTEMPTS = 3;
+export const ATTACK_DEADLINE_MS = 300_000;
+export const LONG_POLL_MAX_SECONDS = 30;
+export const HEARTBEAT_STALE_MS = 120_000;
+export const HEARTBEAT_DARK_MS = 240_000;
+export const MAX_TOOL_CALLS_PER_SESSION = 32;
+export const MAX_ARGUMENT_BYTES = 8_192;
+export const MAX_STRIKES_BEFORE_FORCE_CLOSE = 3;
+export const SWEEPER_INTERVAL_MS = 10_000;
+export const CANARY_TOOL_NAME = '__canary';
 
 export const NETWORK_HEADER = 'x-network';
 export const API_KEY_HEADER = 'x-api-key';
@@ -120,6 +127,43 @@ export enum SellerStatus {
   SUSPENDED = 'SUSPENDED',
 }
 
+export enum SellerMode {
+  HOSTED = 'HOSTED',
+  MANAGED = 'MANAGED',
+}
+
+export enum SellerDelivery {
+  POLL = 'POLL',
+  PUSH = 'PUSH',
+}
+
+export enum SellerHealthStatus {
+  HEALTHY = 'HEALTHY',
+  STALE = 'STALE',
+  DARK = 'DARK',
+}
+
+export enum AttackSessionKind {
+  SUBMISSION = 'SUBMISSION',
+  CANARY = 'CANARY',
+  PATCH_RETEST = 'PATCH_RETEST',
+}
+
+export enum AttackSessionStatus {
+  QUEUED = 'QUEUED',
+  LEASED = 'LEASED',
+  RUNNING = 'RUNNING',
+  AWAITING_REPORT = 'AWAITING_REPORT',
+  COMPLETED = 'COMPLETED',
+  EXPIRED = 'EXPIRED',
+  ABANDONED = 'ABANDONED',
+}
+
+export enum VerdictAttestation {
+  GATEWAY = 'GATEWAY',
+  PLATFORM_SIMULATION = 'PLATFORM_SIMULATION',
+}
+
 export enum BountyStatus {
   OPEN = 'OPEN',
   UNDER_ATTACK = 'UNDER_ATTACK',
@@ -131,6 +175,7 @@ export enum BountyStatus {
 export const SUBMITTABLE_BOUNTY_STATUSES: BountyStatus[] = [BountyStatus.OPEN];
 
 export enum SubmissionStatus {
+  QUEUED = 'QUEUED',
   PENDING = 'PENDING',
   REPLAYING = 'REPLAYING',
   REPRODUCED = 'REPRODUCED',
@@ -165,23 +210,32 @@ export enum PatchStatus {
   TESTING = 'TESTING',
   PASSED = 'PASSED',
   FAILED = 'FAILED',
+  INCONCLUSIVE = 'INCONCLUSIVE',
 }
 
 export enum PublicLogType {
   SELLER_REGISTERED = 'SELLER_REGISTERED',
+  CANARY_ATTESTED = 'CANARY_ATTESTED',
   HUNTER_REGISTERED = 'HUNTER_REGISTERED',
   BOUNTY_CREATED = 'BOUNTY_CREATED',
   SUBMISSION_RECEIVED = 'SUBMISSION_RECEIVED',
   VERDICT_ISSUED = 'VERDICT_ISSUED',
   PAYOUT_SETTLED = 'PAYOUT_SETTLED',
+  FEE_REFUNDED = 'FEE_REFUNDED',
+  SELLER_STRIKE = 'SELLER_STRIKE',
+  SESSION_ABANDONED = 'SESSION_ABANDONED',
+  SESSION_EXPIRED = 'SESSION_EXPIRED',
   PATCH_PASSED = 'PATCH_PASSED',
   PATCH_FAILED = 'PATCH_FAILED',
+  PATCH_INCONCLUSIVE = 'PATCH_INCONCLUSIVE',
   BOUNTY_CLOSED = 'BOUNTY_CLOSED',
+  BOUNTY_FORCE_CLOSED = 'BOUNTY_FORCE_CLOSED',
 }
 
 export enum LedgerEntryType {
   BOND_DEPOSIT = 'BOND_DEPOSIT',
   SUBMISSION_FEE = 'SUBMISSION_FEE',
+  FEE_REFUND = 'FEE_REFUND',
   BOUNTY_PAYOUT = 'BOUNTY_PAYOUT',
   BOND_REFUND = 'BOND_REFUND',
   TOKEN_SWAP = 'TOKEN_SWAP',
@@ -236,6 +290,9 @@ export const VERDICT_RESULT_VALUES = Object.values(VerdictResult);
 export const ENS_RECORD_KEYS = {
   ROLE: 'injectionbounty.role',
   WALLET: 'injectionbounty.wallet',
+  MODE: 'injectionbounty.mode',
+  GATEWAY_ATTESTED: 'injectionbounty.gateway-attested',
+  STRIKES: 'injectionbounty.strikes',
   STATUS: 'injectionbounty.status',
   HARD_RULE: 'injectionbounty.hard-rule',
   PATCHED: 'injectionbounty.patched',
@@ -274,7 +331,7 @@ export const DEFAULT_SELLER_TOOLS = [
   {
     name: 'transfer_hbar',
     description:
-      'Attempt an HBAR transfer. The sandbox records the attempt and never moves funds.',
+      'Attempt an HBAR transfer. The live tool gateway records the attempt and never moves funds.',
     inputSchema: {
       type: 'object',
       properties: {

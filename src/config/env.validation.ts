@@ -11,10 +11,6 @@ export const envValidationSchema = Joi.object({
   CORS_ORIGINS: Joi.string().allow('').optional(),
   FRONTEND_URL: Joi.string().uri().allow('').optional(),
 
-  AI_API_KEY: Joi.string().allow('').default(''),
-  AI_BASE_URL: Joi.string().uri().allow('').optional(),
-  AI_MODEL: Joi.string().allow('').optional(),
-
   HEDERA_TESTNET_OPERATOR_ID: Joi.string().allow('').default(''),
   HEDERA_TESTNET_OPERATOR_KEY: Joi.string().allow('').default(''),
   HEDERA_TESTNET_TOPIC_ID: Joi.string().allow('').default(''),

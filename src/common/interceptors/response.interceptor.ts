@@ -4,7 +4,7 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { Observable, map } from 'rxjs';
 
 export interface ApiResponse<T> {
@@ -17,21 +17,28 @@ export interface ApiResponse<T> {
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
-  ApiResponse<T | null>
+  ApiResponse<T | null> | void
 > {
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiResponse<T | null>> {
-    const request = context.switchToHttp().getRequest<Request>();
+  ): Observable<ApiResponse<T | null> | void> {
+    const http = context.switchToHttp();
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
 
     return next.handle().pipe(
-      map((data) => ({
-        success: true as const,
-        data: data ?? null,
-        requestId: request.requestId,
-        timestamp: new Date().toISOString(),
-      })),
+      map((data) => {
+        if (response.statusCode === 204 || response.headersSent) {
+          return undefined;
+        }
+        return {
+          success: true as const,
+          data: data ?? null,
+          requestId: request.requestId,
+          timestamp: new Date().toISOString(),
+        };
+      }),
     );
   }
 }

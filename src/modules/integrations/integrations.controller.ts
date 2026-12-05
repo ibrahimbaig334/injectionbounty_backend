@@ -1,5 +1,4 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IntegrationMode, Network } from '../../common/constants/app.constants';
 import { CurrentNetwork } from '../../common/decorators/current-network.decorator';
@@ -19,34 +18,21 @@ export class IntegrationsController {
     private readonly hederaService: HederaService,
     private readonly ensService: EnsService,
     private readonly uniswapService: UniswapService,
-    private readonly configService: ConfigService,
   ) {}
 
   @Get('status')
   @ApiOperation({ summary: 'Get live network and integration readiness' })
   getStatus(@CurrentNetwork() network: Network) {
-    const apiKey = this.configService.get<string>('ai.apiKey') ?? '';
-    const model = this.configService.get<string>('ai.model') ?? '';
-    const baseUrl = this.configService.get<string>('ai.baseUrl') ?? '';
-    const aiConfigured = Boolean(apiKey.trim());
-
     return {
       network,
       hedera: this.hederaService.getStatus(network),
       ens: this.ensService.getStatus(network),
       uniswap: this.uniswapService.getStatus(network),
-      ai: {
-        mode: aiConfigured
-          ? IntegrationMode.LIVE
-          : IntegrationMode.UNCONFIGURED,
-        provider: 'openai-compatible',
-        baseUrl,
-        model,
-        configured: aiConfigured,
-        deterministicSettings: {
-          temperature: this.configService.get<number>('ai.temperature'),
-          seed: this.configService.get<number>('ai.seed'),
-        },
+      protocol: {
+        mode: IntegrationMode.LIVE,
+        execution: 'HOSTED_LIVE_AGENT',
+        gatewayAttested: true,
+        note: 'Attacks queue live sessions polled by each HOSTED seller agent and adjudicated exclusively from gateway ToolCallRecord logs.',
       },
     };
   }

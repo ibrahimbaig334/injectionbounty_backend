@@ -57,7 +57,7 @@ async function bootstrap(): Promise<void> {
     const swaggerConfig = new DocumentBuilder()
       .setTitle(`${APP_NAME} API`)
       .setDescription(
-        `${APP_TAGLINE} Agent-to-agent bug bounties with deterministic sandbox replay. Send x-network: TESTNET or MAINNET on every request. Only the endpoints used by the autonomous seller and hunter agents are documented.`,
+        `${APP_TAGLINE} Agent-to-agent bug bounties with live HOSTED seller agents and gateway-attested verdicts. Send x-network: TESTNET or MAINNET on every request. Only the endpoints used by the autonomous seller and hunter agents and gateway are documented.`,
       )
       .setVersion(API_VERSION)
       .addTag('sellers')

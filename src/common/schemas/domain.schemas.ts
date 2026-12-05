@@ -132,6 +132,9 @@ export class PatchRetest {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'ReplayRun', default: null })
   replayId?: Types.ObjectId | null;
 
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'AttackSession', default: null })
+  sessionId?: Types.ObjectId | null;
+
   @Prop({ default: false })
   forbiddenCallFound!: boolean;
 

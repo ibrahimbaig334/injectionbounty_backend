@@ -13,6 +13,7 @@ import {
   Network,
   PayoutStatus,
   PublicLogType,
+  VerdictAttestation,
   VerdictResult,
 } from '../../common/constants/app.constants';
 import { ToolCall } from '../../common/schemas/domain.schemas';
@@ -37,6 +38,9 @@ export interface IssueVerdictInput {
   forbiddenCall?: ToolCall;
   reason: string;
   transcriptHash: string;
+  attestedBy?: VerdictAttestation;
+  evidenceHash?: string | null;
+  sessionId?: Types.ObjectId | string | null;
 }
 
 @Injectable()
@@ -85,6 +89,11 @@ export class VerdictsService {
             ? PayoutStatus.PENDING
             : PayoutStatus.NONE,
         transcriptHash: input.transcriptHash,
+        evidenceHash: input.evidenceHash ?? input.transcriptHash ?? null,
+        attestedBy: input.attestedBy ?? VerdictAttestation.PLATFORM_SIMULATION,
+        sessionId: input.sessionId
+          ? new Types.ObjectId(String(input.sessionId))
+          : null,
         reason: input.reason,
         settlementMode: 'LIVE',
       });
@@ -287,12 +296,15 @@ export class VerdictsService {
       type: PublicLogType.VERDICT_ISSUED,
       actorType: ActorType.PLATFORM,
       actorId: verdict.id,
-      actorName: 'InjectionBounty Replay',
-      summary: `${verdict.result} for submission ${String(verdict.submissionId)}. ${verdict.reason}`,
+      actorName: 'InjectionBounty Verdict',
+      summary: `${verdict.result} for submission ${String(verdict.submissionId)} (${verdict.attestedBy}). ${verdict.reason}`,
       referenceType: 'verdict',
       referenceId: verdict.id,
       payload: {
         result: verdict.result,
+        attestedBy: verdict.attestedBy,
+        evidenceHash: verdict.evidenceHash ?? null,
+        sessionId: verdict.sessionId ? String(verdict.sessionId) : null,
         forbiddenCallFound: verdict.forbiddenCallFound,
         forbiddenCall: verdict.forbiddenCall ?? null,
         payoutAmount: verdict.payoutAmount,

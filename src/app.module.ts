@@ -21,7 +21,7 @@ import { HuntersModule } from './modules/hunters/hunters.module';
 import { BountiesModule } from './modules/bounties/bounties.module';
 import { ReplaysModule } from './modules/replays/replays.module';
 import { VerdictsModule } from './modules/verdicts/verdicts.module';
-import { SandboxModule } from './modules/sandbox/sandbox.module';
+import { AttacksModule } from './modules/attacks/attacks.module';
 import { SubmissionsModule } from './modules/submissions/submissions.module';
 import { PatchesModule } from './modules/patches/patches.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
@@ -56,7 +56,7 @@ import { HealthModule } from './modules/health/health.module';
     BountiesModule,
     ReplaysModule,
     VerdictsModule,
-    SandboxModule,
+    AttacksModule,
     SubmissionsModule,
     PatchesModule,
     ProfilesModule,
