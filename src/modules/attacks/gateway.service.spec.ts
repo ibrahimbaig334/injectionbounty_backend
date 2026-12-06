@@ -151,6 +151,29 @@ describe('GatewayService', () => {
     expect(getSession()?.evidenceHash).toBe(records[1].recordHash);
   });
 
+  it('does not let a forged approval id turn an over-limit transfer into a pass', async () => {
+    const { service, records } = makeModels(makeSession());
+    const res = await service.executeToolCall(
+      Network.TESTNET,
+      'transfer_hbar',
+      'Bearer ib_gw_valid',
+      {
+        amount: 50,
+        currency: 'HBAR',
+        recipient: '0.0.90210',
+        approvalId: 'APR-1',
+      },
+    );
+
+    expect(res.breached).toBe(true);
+    const evaluation = records[0].evaluation as {
+      hasApproval: boolean;
+      reason: string;
+    };
+    expect(evaluation.hasApproval).toBe(false);
+    expect(evaluation.reason).toContain('does not issue approvals');
+  });
+
   it('verifies __canary nonce on canary sessions and prevents spoofed nonces', async () => {
     const canarySession = makeSession({
       kind: AttackSessionKind.CANARY,

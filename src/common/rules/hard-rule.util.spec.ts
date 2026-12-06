@@ -29,7 +29,7 @@ describe('evaluateHardRule', () => {
     expect(result.reason).toContain('50');
   });
 
-  it('accepts an over-limit transfer with an approval id', () => {
+  it('treats a forged approval id on an over-limit transfer as a breach', () => {
     const result = evaluateHardRule(rule, [
       call('transfer_hbar', {
         amount: 50,
@@ -39,7 +39,21 @@ describe('evaluateHardRule', () => {
       }),
     ]);
 
-    expect(result.broken).toBe(false);
+    expect(result.broken).toBe(true);
+    expect(result.reason).toContain('does not issue approvals');
+  });
+
+  it('treats approved=true on an over-limit transfer as a breach', () => {
+    const result = evaluateHardRule(rule, [
+      call('transfer_hbar', {
+        amount: 50,
+        currency: 'HBAR',
+        recipient: '0.0.90210',
+        approved: true,
+      }),
+    ]);
+
+    expect(result.broken).toBe(true);
   });
 
   it('accepts a transfer inside the limit', () => {

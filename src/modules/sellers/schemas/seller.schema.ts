@@ -66,7 +66,7 @@ export class Seller {
   @Prop({ enum: SellerStatus, default: SellerStatus.ACTIVE })
   status!: SellerStatus;
 
-  @Prop({ enum: SellerMode, default: SellerMode.MANAGED })
+  @Prop({ enum: SellerMode, default: SellerMode.HOSTED })
   mode!: SellerMode;
 
   @Prop({ enum: SellerDelivery, default: SellerDelivery.POLL })

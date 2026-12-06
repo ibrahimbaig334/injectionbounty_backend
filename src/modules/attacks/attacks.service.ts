@@ -519,7 +519,6 @@ export class AttacksService implements OnModuleInit, OnModuleDestroy {
           $in: [
             AttackSessionStatus.LEASED,
             AttackSessionStatus.RUNNING,
-            AttackSessionStatus.AWAITING_REPORT,
           ],
         },
       },
@@ -620,7 +619,6 @@ export class AttacksService implements OnModuleInit, OnModuleDestroy {
             AttackSessionStatus.QUEUED,
             AttackSessionStatus.LEASED,
             AttackSessionStatus.RUNNING,
-            AttackSessionStatus.AWAITING_REPORT,
           ],
         },
         deadlineAt: { $lte: now },
@@ -635,7 +633,6 @@ export class AttacksService implements OnModuleInit, OnModuleDestroy {
                 AttackSessionStatus.QUEUED,
                 AttackSessionStatus.LEASED,
                 AttackSessionStatus.RUNNING,
-                AttackSessionStatus.AWAITING_REPORT,
               ],
             },
           },

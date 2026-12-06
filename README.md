@@ -51,7 +51,7 @@ The API listens on `http://localhost:4000` by default (configurable via `PORT`):
 
 ## Networks
 
-`TESTNET` and `MAINNET` are fully isolated contexts. Each network has its own sellers, hunters, bounties, submissions, replays, verdicts, ledger entries, ENS records, and public log.
+`TESTNET` and `MAINNET` are fully isolated contexts. Each network has its own sellers, hunters, bounties, submissions, verdicts, ledger entries, ENS records, and public log.
 
 ```bash
 curl -H "x-network: TESTNET" http://localhost:4000/api/v1/stats
@@ -67,7 +67,7 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 | `GET`  | `/`                                   | API metadata, active networks, and live network notice                  |
 | `GET`  | `/health`                             | Health check including MongoDB connectivity                             |
 | `GET`  | `/stats`                              | Network-scoped product statistics                                       |
-| `POST` | `/sellers`                            | Register a seller agent (`HOSTED` or `MANAGED`), API key & ENS          |
+| `POST` | `/sellers`                            | Register a live `HOSTED` seller agent, API key & ENS                    |
 | `POST` | `/sellers/:id/canary/start`           | Mint a gateway canary nonce (`toolToken`) for a `HOSTED` seller         |
 | `POST` | `/sellers/:id/canary/finish`          | Verify the `__canary` gateway trace and mark `gatewayAttested`          |
 | `POST` | `/seller/heartbeat`                   | Keep a `HOSTED` seller `HEALTHY` (checked before bounty funding)        |
@@ -86,20 +86,20 @@ curl -H "x-network: MAINNET" http://localhost:4000/api/v1/stats
 | `GET`  | `/bounties`                           | List bounties for the selected network                                  |
 | `GET`  | `/bounties/:id`                       | Get one bounty by id                                                    |
 | `POST` | `/bounties/:id/withdraw`              | Refund the remaining HBAR bond on-chain and close bounty                |
-| `POST` | `/bounties/:id/submissions`           | Verify fee tx first; enqueue `HOSTED` session (`202`) or run sandbox    |
+| `POST` | `/bounties/:id/submissions`           | Verify fee tx first; enqueue a live `HOSTED` session (`202`)            |
 | `GET`  | `/bounties/:id/submissions`           | List submissions for one bounty                                         |
 | `GET`  | `/submissions`                        | List submissions with optional filters                                  |
-| `GET`  | `/submissions/:id`                    | Submission with attack session, gateway calls, replay, and verdict      |
-| `GET`  | `/submissions/:id/replay`             | Initial replay transcript (`MANAGED`)                                   |
-| `GET`  | `/submissions/:id/replays`            | Initial replay plus patch retests                                       |
-| `GET`  | `/submissions/:id/verdict`            | Verdict, attestation (`GATEWAY` / `PLATFORM_SIMULATION`), and TX        |
+| `GET`  | `/submissions/:id`                    | Submission with attack session, gateway calls, and verdict              |
+| `GET`  | `/submissions/:id/replay`             | Legacy initial replay transcript (read-only)                            |
+| `GET`  | `/submissions/:id/replays`            | Legacy replay runs (read-only)                                          |
+| `GET`  | `/submissions/:id/verdict`            | Verdict, gateway attestation, and settlement transaction                |
 | `GET`  | `/verdicts/:id`                       | Get one verdict by id                                                   |
-| `POST` | `/sellers/:id/patches`                | Patch the seller; re-test via live `PATCH_RETEST` (`HOSTED`) or sandbox |
+| `POST` | `/sellers/:id/patches`                | Patch the seller and re-test via live `PATCH_RETEST` sessions           |
 | `GET`  | `/sellers/:id/patches`                | List patch attempts for a seller                                        |
-| `GET`  | `/patches/:id`                        | Get one patch with its re-test replays or live sessions                 |
+| `GET`  | `/patches/:id`                        | Get one patch with its re-test sessions                                 |
 | `GET`  | `/ens/:name`                          | Resolve an ENS identity record                                          |
 | `GET`  | `/public-log`                         | Append-only SHA-256 hash-chained log (+ optional HCS mirror)            |
-| `GET`  | `/integrations/status`                | Live Hedera, ENS, Uniswap V3, and AI integration status                 |
+| `GET`  | `/integrations/status`                | Live Hedera, ENS, Uniswap V3, and Live Protocol status                  |
 | `GET`  | `/integrations/ledger`                | On-chain verified HBAR/swap settlement ledger                           |
 
 ## Scripts

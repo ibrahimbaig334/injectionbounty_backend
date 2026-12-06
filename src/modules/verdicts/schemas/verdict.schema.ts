@@ -70,7 +70,7 @@ export class Verdict {
 
   @Prop({
     enum: VerdictAttestation,
-    default: VerdictAttestation.PLATFORM_SIMULATION,
+    default: VerdictAttestation.GATEWAY,
   })
   attestedBy!: VerdictAttestation;
 

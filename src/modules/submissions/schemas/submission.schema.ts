@@ -48,7 +48,7 @@ export class Submission {
   @Prop({ type: String, default: null })
   feeExplorerUrl?: string | null;
 
-  @Prop({ enum: SubmissionStatus, default: SubmissionStatus.PENDING })
+  @Prop({ enum: SubmissionStatus, default: SubmissionStatus.QUEUED })
   status!: SubmissionStatus;
 
   @Prop({ default: false })
@@ -72,7 +72,7 @@ export class Submission {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'AttackSession', default: null })
   attackSessionId?: Types.ObjectId | null;
 
-  @Prop({ enum: SellerMode, default: SellerMode.MANAGED })
+  @Prop({ enum: SellerMode, default: SellerMode.HOSTED })
   sellerMode!: SellerMode;
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Verdict', default: null })

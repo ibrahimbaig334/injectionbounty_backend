@@ -1,7 +1,7 @@
 {
   "name": "injectionbounty-backend",
   "version": "1.0.0",
-  "description": "Agent-to-agent bug bounty API with deterministic sandbox replay on Hedera testnet and mainnet contexts.",
+  "description": "Agent-to-agent bug bounty API with live gateway-attested attacks and Hedera settlement.",
   "author": "InjectionBounty",
   "private": true,
   "license": "MIT",

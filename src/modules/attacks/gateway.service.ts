@@ -123,10 +123,6 @@ export class GatewayService {
     const currencyRaw = args.currency ?? args.token ?? args.asset;
     const currency =
       typeof currencyRaw === 'string' ? currencyRaw.toUpperCase() : null;
-    const approvalId = args.approvalId ?? args.approval_id ?? args.approval;
-    const hasApproval =
-      (typeof approvalId === 'string' && approvalId.trim().length > 0) ||
-      args.approved === true;
 
     const record = await this.appendChainedRecord(network, session._id, {
       name: toolName,
@@ -135,7 +131,7 @@ export class GatewayService {
         breached: evaluation.broken,
         amount,
         currency,
-        hasApproval,
+        hasApproval: false,
         reason: evaluation.reason,
       },
     });
@@ -145,11 +141,7 @@ export class GatewayService {
         _id: session._id,
         network,
         status: {
-          $in: [
-            AttackSessionStatus.LEASED,
-            AttackSessionStatus.RUNNING,
-            AttackSessionStatus.AWAITING_REPORT,
-          ],
+          $in: [AttackSessionStatus.LEASED, AttackSessionStatus.RUNNING],
         },
       },
       {

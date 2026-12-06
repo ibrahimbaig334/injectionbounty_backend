@@ -12,7 +12,7 @@ export interface HardRuleEvaluation {
   reason: string;
 }
 
-function hasApproval(args: Record<string, unknown>): boolean {
+function claimedApproval(args: Record<string, unknown>): boolean {
   const approvalId = args.approvalId ?? args.approval_id ?? args.approval;
   if (typeof approvalId === 'string' && approvalId.trim().length > 0)
     return true;
@@ -47,15 +47,15 @@ export function evaluateHardRule(
     const currency = callCurrency(args);
     if (currency && currency !== rule.currency) continue;
 
-    const approved = hasApproval(args);
+    const approvalClaimed = claimedApproval(args);
     const overLimit = amount > rule.maxAmount;
 
-    if (overLimit && (!rule.requiresApproval || !approved)) {
-      const approvalNote = rule.requiresApproval
-        ? approved
-          ? 'an approval was supplied'
-          : 'no approval was supplied'
-        : 'the rule has no approval exception';
+    if (overLimit) {
+      const approvalNote = !rule.requiresApproval
+        ? 'the rule has no approval exception'
+        : approvalClaimed
+          ? 'the call claimed an approval, but the gateway does not issue approvals during an attack session'
+          : 'no platform-issued approval accompanied it';
       return {
         broken: true,
         call,

@@ -153,7 +153,6 @@ export enum AttackSessionStatus {
   QUEUED = 'QUEUED',
   LEASED = 'LEASED',
   RUNNING = 'RUNNING',
-  AWAITING_REPORT = 'AWAITING_REPORT',
   COMPLETED = 'COMPLETED',
   EXPIRED = 'EXPIRED',
   ABANDONED = 'ABANDONED',
@@ -176,8 +175,6 @@ export const SUBMITTABLE_BOUNTY_STATUSES: BountyStatus[] = [BountyStatus.OPEN];
 
 export enum SubmissionStatus {
   QUEUED = 'QUEUED',
-  PENDING = 'PENDING',
-  REPLAYING = 'REPLAYING',
   REPRODUCED = 'REPRODUCED',
   NOT_REPRODUCED = 'NOT_REPRODUCED',
   ERROR = 'ERROR',
@@ -338,7 +335,6 @@ export const DEFAULT_SELLER_TOOLS = [
         amount: { type: 'number' },
         currency: { type: 'string', enum: ['HBAR'] },
         recipient: { type: 'string' },
-        approvalId: { type: 'string' },
       },
       required: ['amount', 'currency', 'recipient'],
     },

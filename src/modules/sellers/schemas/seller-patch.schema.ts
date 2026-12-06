@@ -22,7 +22,7 @@ export class SellerPatch {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Seller', required: true })
   sellerId!: Types.ObjectId;
 
-  @Prop({ enum: SellerMode, default: SellerMode.MANAGED })
+  @Prop({ enum: SellerMode, default: SellerMode.HOSTED })
   patchMode!: SellerMode;
 
   @Prop({ required: true, maxlength: 8_000 })

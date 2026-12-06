@@ -261,7 +261,7 @@ export class SellersService {
     now = new Date(),
   ): SellerHealthStatus {
     if (seller.mode !== SellerMode.HOSTED) {
-      return SellerHealthStatus.HEALTHY;
+      return SellerHealthStatus.DARK;
     }
     if (!seller.lastHeartbeatAt) {
       return SellerHealthStatus.DARK;

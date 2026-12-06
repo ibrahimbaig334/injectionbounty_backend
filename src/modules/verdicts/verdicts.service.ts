@@ -38,7 +38,7 @@ export interface IssueVerdictInput {
   forbiddenCall?: ToolCall;
   reason: string;
   transcriptHash: string;
-  attestedBy?: VerdictAttestation;
+  attestedBy: VerdictAttestation;
   evidenceHash?: string | null;
   sessionId?: Types.ObjectId | string | null;
 }
@@ -90,7 +90,7 @@ export class VerdictsService {
             : PayoutStatus.NONE,
         transcriptHash: input.transcriptHash,
         evidenceHash: input.evidenceHash ?? input.transcriptHash ?? null,
-        attestedBy: input.attestedBy ?? VerdictAttestation.PLATFORM_SIMULATION,
+        attestedBy: input.attestedBy,
         sessionId: input.sessionId
           ? new Types.ObjectId(String(input.sessionId))
           : null,
