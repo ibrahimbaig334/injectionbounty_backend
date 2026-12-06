@@ -83,6 +83,7 @@ export const ETHEREUM_CHAIN_CONFIG: Record<
     name: string;
     explorerUrl: string;
     ensRegistry: string;
+    ensV2Registry: string;
     uniswapV3Router: string;
     uniswapV3Quoter: string;
     weth: string;
@@ -94,6 +95,7 @@ export const ETHEREUM_CHAIN_CONFIG: Record<
     name: 'Ethereum Sepolia',
     explorerUrl: 'https://sepolia.etherscan.io',
     ensRegistry: '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e',
+    ensV2Registry: '0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4',
     uniswapV3Router: '0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E',
     uniswapV3Quoter: '0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3',
     weth: '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14',
@@ -104,6 +106,7 @@ export const ETHEREUM_CHAIN_CONFIG: Record<
     name: 'Ethereum Mainnet',
     explorerUrl: 'https://etherscan.io',
     ensRegistry: '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e',
+    ensV2Registry: '0xf60aba43e1f7f3dab1186ff03b561401c9df85e2',
     uniswapV3Router: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
     uniswapV3Quoter: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
     weth: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',

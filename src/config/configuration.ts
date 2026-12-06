@@ -29,6 +29,7 @@ export interface NetworkEnsConfig {
   privateKey: string;
   parentName: string;
   registryAddress: string;
+  ensV2Registry: string;
   resolverAddress: string;
   explorerUrl: string;
 }
@@ -128,6 +129,7 @@ export default (): AppConfig => {
         privateKey: process.env.ENS_TESTNET_PRIVATE_KEY ?? '',
         parentName: process.env.ENS_TESTNET_PARENT ?? '',
         registryAddress: ETHEREUM_CHAIN_CONFIG[Network.TESTNET].ensRegistry,
+        ensV2Registry: ETHEREUM_CHAIN_CONFIG[Network.TESTNET].ensV2Registry,
         resolverAddress: process.env.ENS_TESTNET_RESOLVER ?? '',
         explorerUrl: ETHEREUM_CHAIN_CONFIG[Network.TESTNET].explorerUrl,
       },
@@ -137,6 +139,7 @@ export default (): AppConfig => {
         privateKey: process.env.ENS_MAINNET_PRIVATE_KEY ?? '',
         parentName: process.env.ENS_MAINNET_PARENT ?? '',
         registryAddress: ETHEREUM_CHAIN_CONFIG[Network.MAINNET].ensRegistry,
+        ensV2Registry: ETHEREUM_CHAIN_CONFIG[Network.MAINNET].ensV2Registry,
         resolverAddress: process.env.ENS_MAINNET_RESOLVER ?? '',
         explorerUrl: ETHEREUM_CHAIN_CONFIG[Network.MAINNET].explorerUrl,
       },

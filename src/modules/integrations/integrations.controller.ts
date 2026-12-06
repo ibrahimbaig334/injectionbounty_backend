@@ -22,11 +22,12 @@ export class IntegrationsController {
 
   @Get('status')
   @ApiOperation({ summary: 'Get live network and integration readiness' })
-  getStatus(@CurrentNetwork() network: Network) {
+  async getStatus(@CurrentNetwork() network: Network) {
+    const ens = await this.ensService.getStatus(network);
     return {
       network,
       hedera: this.hederaService.getStatus(network),
-      ens: this.ensService.getStatus(network),
+      ens,
       uniswap: this.uniswapService.getStatus(network),
       protocol: {
         mode: IntegrationMode.LIVE,
